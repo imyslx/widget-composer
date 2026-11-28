@@ -17,7 +17,7 @@
   const ROAR = 1.8, HOWL = 5.6, HISS = 0.8;
 
   // Campfire layer levels.
-  const FIRE_ROAR = 1.0, FIRE_BODY = 0.9, FIRE_HISS = 0.5, FIRE_SIZZLE = 0.2, FIRE_AIR = 0.035, CRACKLE = 2.9, FIZZ = 1.0, POP = 0.85, FIRE_OUT = 1.35, FIRE_LIMIT = 0.9, CRACKLE_SPREAD = 1.2;
+  const FIRE_ROAR = 0.53, FIRE_BODY = 0.9, FIRE_HISS = 0.5, FIRE_SIZZLE = 0.2, FIRE_AIR = 0.035, CRACKLE = 2.9, FIZZ = 1.0, POP = 0.85, FIRE_OUT = 1.47, FIRE_LIMIT = 0.9, CRACKLE_SPREAD = 1.2, PUFF = 1.15;
 
   function noise() {
     return Math.random() * 2 - 1;
@@ -193,9 +193,13 @@
 
   // Campfire, a balanced mix of two earlier versions (the user's choice): the warm, woody fire of
   // e06f806 and the brighter fire of 1a524dc that was tuned to a reference recording.
-  //   - bed: a low roar at 55-240 Hz, a warm body around 430 Hz that flutters, a soft hiss around
+  //   - bed: a low roar of the flames, a warm body around 430 Hz that flutters, a soft hiss around
   //     1.6 kHz, a quieter sizzle around 4 kHz and a little air above 10 kHz
-  //     ("roar" sets the roar and body, "hiss" the hiss, sizzle and air),
+  //     ("roar" sets the roar and body, "hiss" the hiss, sizzle and air). The roar comes in
+  //     swells, "bo, bo-bo-bo": runs of 3-6 swells 70-160 ms apart, then a short rest. Each swell
+  //     rises in 10-30 ms, fades over about 0.1-0.3 s and opens the roar's lowpass (80-200 Hz),
+  //     as measured from a video of a real campfire ("puff" sets how much the roar swells;
+  //     at 0 it is the steady roar of before),
   //   - crackles: each one is a bright burst above about 1 kHz, a soft-edged tick at a random
   //     pitch, and some wood under them, with no ringing; they come at an uneven but steady pace
   //     and now and then in a short, loose cluster. Each crackle has its own brightness, spread
@@ -210,7 +214,7 @@
   class Fire {
     constructor(sr) {
       this.sr = sr;
-      this.p = { roar: 0.6, hiss: 0.4, crackle: 0.5, tone: 0.5, pops: 0.35, fizz: 0.5 };
+      this.p = { roar: 0.6, puff: 0.7, hiss: 0.4, crackle: 0.5, tone: 0.5, pops: 0.35, fizz: 0.5 };
       this.brown = [new Brown(), new Brown()];
       this.roarHp = [new Biquad(), new Biquad()];
       this.roarLp = [new Biquad(), new Biquad()];
@@ -222,6 +226,10 @@
       this.flickerFast = new Drift(0.3, sr);
       this.flickerSlow = new Drift(2.5, sr);
       this.flutter = new Drift(0.12, sr);
+      this.puffs = [];       // the swells of the roar now playing
+      this.nextPuff = 0;     // samples until the next swell
+      this.puffRun = 0;      // swells left in the current run
+      this.puffCount = 0;    // samples until the roar's lowpass is moved again
       this.sparks = new Grains(192);
       this.sparkOut = [0, 0];
       this.nextCrackle = 0;  // samples until the next crackle (or short cluster)
@@ -255,6 +263,26 @@
       this.fizzRate = (10 + 90 * this.p.crackle) * 2 * this.p.fizz; // tiny ticks per second
       this.popRate = 0.5 * this.p.pops * this.p.pops;             // pops per second
       this.splitRate = 0.35 * this.p.pops * this.p.pops;          // splits per second
+    }
+    // Schedules the swells of the roar and returns how swollen it is now (about 0 to 1.5).
+    puffStep() {
+      const sr = this.sr;
+      if (--this.nextPuff <= 0) {
+        if (this.puffRun <= 0) this.puffRun = 3 + Math.floor(Math.pow(Math.random(), 1.3) * 4);
+        const amp = (0.55 + 0.45 * Math.random()) * 1.9;
+        this.puffs.push({ env: amp, attackEnv: amp, attack: decayFor(0.008 + Math.random() * 0.012, sr), decay: decayFor(0.05 + Math.random() * 0.08, sr) });
+        this.puffRun--;
+        this.nextPuff = Math.round(sr * (this.puffRun > 0 ? 0.07 + Math.random() * 0.09 : 0.1 + Math.random() * 0.2));
+      }
+      let sum = 0;
+      for (let k = this.puffs.length - 1; k >= 0; k--) {
+        const s = this.puffs[k];
+        sum += s.env - s.attackEnv;
+        s.env *= s.decay;
+        s.attackEnv *= s.attack;
+        if (s.env < 1e-3) { this.puffs[k] = this.puffs[this.puffs.length - 1]; this.puffs.pop(); }
+      }
+      return sum;
     }
     grain(amp, filter, attackSeconds, decaySeconds, pan, filter2) {
       const sr = this.sr;
@@ -317,6 +345,15 @@
       for (let i = 0; i < n; i++) {
         const flicker = 0.55 + 0.45 * (0.6 * this.flickerFast.run() + 0.4 * this.flickerSlow.run());
         const flutter = 0.6 + 0.4 * this.flutter.run();
+        // The roar's swells: louder and a little brighter while a swell is up.
+        const puff = this.puffStep(), depth = p.puff;
+        if (--this.puffCount <= 0) {
+          const cut = (80 + 120 * Math.min(1, puff)) * depth + 240 * (1 - depth);
+          this.roarLp[0].lowpass(cut, 0.8, sr);
+          this.roarLp[1].lowpass(cut * 1.06, 0.8, sr);
+          this.puffCount = 32;
+        }
+        const swell = (1 - 0.5 * depth) + depth * PUFF * puff;
         if (Math.random() < popChance) this.pop();
         if (this.split === 0 && Math.random() < splitChance) this.startSplit();
         if (this.split > 0 && --this.splitWait <= 0) {
@@ -348,8 +385,8 @@
         this.sparks.run(spark);
         for (let c = 0; c < 2; c++) {
           const br = this.brown[c].run(), pk = this.pink[c].run(), wh = noise();
-          out[c] = this.roarLp[c].run(this.roarHp[c].run(br)) * p.roar * flicker * FIRE_ROAR
-            + this.body[c].run(pk) * p.roar * flicker * flutter * FIRE_BODY
+          out[c] = this.roarLp[c].run(this.roarHp[c].run(br)) * p.roar * (0.7 + 0.3 * flicker) * swell * FIRE_ROAR
+            + this.body[c].run(pk) * p.roar * flicker * flutter * (1 - 0.4 * depth + 0.6 * depth * Math.min(1.5, puff)) * FIRE_BODY
             + this.hissBp[c].run(pk) * p.hiss * (0.4 + 0.6 * flicker) * FIRE_HISS
             + this.sizzle[c].run(wh) * p.hiss * (0.5 + 0.5 * flutter) * FIRE_SIZZLE
             + this.air[c].run(wh) * p.hiss * FIRE_AIR

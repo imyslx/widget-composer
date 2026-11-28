@@ -196,8 +196,9 @@
   //   - bed: a low roar of the flames, a warm body around 430 Hz that flutters, a soft hiss around
   //     1.6 kHz, a quieter sizzle around 4 kHz and a little air above 10 kHz
   //     ("roar" sets the roar and body, "hiss" the hiss, sizzle and air). The roar comes in
-  //     swells, "bo, bo-bo-bo": runs of 3-6 swells 70-160 ms apart, then a short rest. Each swell
-  //     rises in 10-30 ms, fades over about 0.1-0.3 s and opens the roar's lowpass (80-200 Hz),
+  //     swells, "bo, bo-bo-bo": runs of 2-7 swells 60-180 ms apart, then a short rest. Each swell
+  //     is different: it rises in 5-30 ms, fades over 0.04-0.18 s (time constant) and opens the
+  //     roar's lowpass by its own amount from a pitch that slowly moves (70-130 Hz),
   //     as measured from a video of a real campfire ("puff" sets how much the roar swells;
   //     at 0 it is the steady roar of before),
   //   - crackles: each one is a bright burst above about 1 kHz, a soft-edged tick at a random
@@ -230,6 +231,9 @@
       this.nextPuff = 0;     // samples until the next swell
       this.puffRun = 0;      // swells left in the current run
       this.puffCount = 0;    // samples until the roar's lowpass is moved again
+      this.puffOpen = 0;     // how far the swells now playing open the lowpass
+      this.puffTilt = 0;     // how differently they open it left and right
+      this.roarCenter = new Drift(1.2, sr); // the slowly moving pitch the swells start from
       this.sparks = new Grains(192);
       this.sparkOut = [0, 0];
       this.nextCrackle = 0;  // samples until the next crackle (or short cluster)
@@ -268,20 +272,31 @@
     puffStep() {
       const sr = this.sr;
       if (--this.nextPuff <= 0) {
-        if (this.puffRun <= 0) this.puffRun = 3 + Math.floor(Math.pow(Math.random(), 1.3) * 4);
-        const amp = (0.55 + 0.45 * Math.random()) * 1.9;
-        this.puffs.push({ env: amp, attackEnv: amp, attack: decayFor(0.008 + Math.random() * 0.012, sr), decay: decayFor(0.05 + Math.random() * 0.08, sr) });
+        if (this.puffRun <= 0) this.puffRun = 2 + Math.floor(Math.pow(Math.random(), 1.2) * 6);
+        // Every swell is different: its loudness, how fast it rises and fades, how far it opens
+        // the lowpass, and how differently left and right, so no two sound the same.
+        const amp = (0.45 + 0.55 * Math.random()) * 1.9;
+        this.puffs.push({
+          env: amp, attackEnv: amp,
+          attack: decayFor(0.005 + Math.random() * 0.025, sr), decay: decayFor(0.04 + Math.random() * 0.14, sr),
+          open: 0.5 + Math.random() * 1.7, tilt: Math.random() * 0.2 - 0.1
+        });
         this.puffRun--;
-        this.nextPuff = Math.round(sr * (this.puffRun > 0 ? 0.07 + Math.random() * 0.09 : 0.1 + Math.random() * 0.2));
+        this.nextPuff = Math.round(sr * (this.puffRun > 0 ? 0.06 + Math.random() * 0.12 : 0.06 + Math.random() * 0.2));
       }
-      let sum = 0;
+      let sum = 0, open = 0, tilt = 0;
       for (let k = this.puffs.length - 1; k >= 0; k--) {
         const s = this.puffs[k];
-        sum += s.env - s.attackEnv;
+        const e = s.env - s.attackEnv;
+        sum += e;
+        open += e * s.open;
+        tilt += e * s.tilt;
         s.env *= s.decay;
         s.attackEnv *= s.attack;
         if (s.env < 1e-3) { this.puffs[k] = this.puffs[this.puffs.length - 1]; this.puffs.pop(); }
       }
+      this.puffOpen = open;
+      this.puffTilt = sum > 0 ? tilt / sum : 0;
       return sum;
     }
     grain(amp, filter, attackSeconds, decaySeconds, pan, filter2) {
@@ -346,11 +361,12 @@
         const flicker = 0.55 + 0.45 * (0.6 * this.flickerFast.run() + 0.4 * this.flickerSlow.run());
         const flutter = 0.6 + 0.4 * this.flutter.run();
         // The roar's swells: louder and a little brighter while a swell is up.
-        const puff = this.puffStep(), depth = p.puff;
+        const puff = this.puffStep(), depth = p.puff, center = 70 + 60 * this.roarCenter.run();
         if (--this.puffCount <= 0) {
-          const cut = (80 + 120 * Math.min(1, puff)) * depth + 240 * (1 - depth);
-          this.roarLp[0].lowpass(cut, 0.8, sr);
-          this.roarLp[1].lowpass(cut * 1.06, 0.8, sr);
+          const opened = Math.min(400, center * (1 + Math.min(2.5, this.puffOpen)));
+          const cut = opened * depth + 240 * (1 - depth);
+          this.roarLp[0].lowpass(cut, 0.65, sr);
+          this.roarLp[1].lowpass(cut * (1.04 + this.puffTilt), 0.65, sr);
           this.puffCount = 32;
         }
         const swell = (1 - 0.5 * depth) + depth * PUFF * puff;

@@ -470,7 +470,7 @@
 
     // Less light behind the clock (top left, in design px), so the text stays easy to read.
     keepOut(x, y) {
-      const s = this.s, dx = (x - 135 * s) / (170 * s), dy = (y - 100 * s) / (110 * s);
+      const s = this.s, dx = (x - 185 * s) / (225 * s), dy = (y - 110 * s) / (125 * s);
       return 0.3 + 0.7 * smooth(0.6, 1.6, dx * dx + dy * dy);
     }
 

@@ -57,11 +57,18 @@ function percent(name) {
   return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0.5;
 }
 
+// A switch setting (on when it is not set).
+function flag(name) {
+  const v = read(name);
+  return v === undefined ? true : v === true || v === "true";
+}
+
 function settings() {
-  const show = read("showClock");
   const style = query.get("style") || read("artStyle");
   return {
-    showClock: show === undefined ? true : show === true || show === "true",
+    showClock: flag("showClock"),
+    showDate: flag("showDate"),       // the month and day
+    showWeekday: flag("showWeekday"),
     format12: read("timeFormat") === "12h",
     style: style === "illustration" || style === "none" ? style : "glow",
     background: query.has("backgroundOpacity") || read("backgroundOpacity") !== undefined ? percent("backgroundOpacity") : 0.7,
@@ -279,7 +286,11 @@ function renderClock() {
   } else {
     $("clock").textContent = `${pad2(hours)}:${minutes}`;
   }
-  $("date").textContent = `${WEEKDAYS[now.getDay()]} · ${MONTHS[now.getMonth()]} ${now.getDate()}`;
+  const parts = [];
+  if (s.showWeekday) parts.push(WEEKDAYS[now.getDay()]);
+  if (s.showDate) parts.push(`${MONTHS[now.getMonth()]} ${now.getDate()}`);
+  $("date").hidden = parts.length === 0;
+  $("date").textContent = parts.join(" · ");
 }
 
 // ---- the scene ----

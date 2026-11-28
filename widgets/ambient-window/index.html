@@ -15,12 +15,14 @@
   <meta name="x-icue-property" content="particleDensity" data-label="tr('Particle Density')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
   <meta name="x-icue-property" content="soundLink" data-label="tr('Sound Response')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
   <meta name="x-icue-property" content="showClock" data-label="tr('Show Clock')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showDate" data-label="tr('Show Date')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="showWeekday" data-label="tr('Show Weekday')" data-type="switch" data-default="true" />
   <meta name="x-icue-property" content="timeFormat" data-label="tr('Time Format')" data-type="tab-buttons" data-values="[{'key':'24h','value':tr('24h')},{'key':'12h','value':tr('12h')}]" data-default="iCUE.default24HourFormat()" />
   <script id="x-icue-groups" type="application/json">
   [
     { "title": "tr('Scene')", "properties": ["artStyle"] },
     { "title": "tr('Ambient Glow')", "properties": ["glowPalette", "backgroundOpacity", "glowIntensity", "flowSpeed", "glowSpread", "particleDensity", "soundLink"] },
-    { "title": "tr('Clock')", "properties": ["showClock", "timeFormat"] }
+    { "title": "tr('Clock')", "properties": ["showClock", "timeFormat", "showDate", "showWeekday"] }
   ]
   </script>
 </head>

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ambient Window サウンドラボ</title>
+  <link rel="stylesheet" href="lab.css" />
+</head>
+<body>
+  <header>
+    <h1>Ambient Window サウンドラボ</h1>
+    <p>5つの音を聴きながら調整するページ。音量と音色を動かして、気に入った設定を「設定をコピー」で送ってね。</p>
+  </header>
+
+  <section class="transport">
+    <button id="start" type="button" class="primary">音を出す</button>
+    <button id="mute" type="button" disabled>ミュート</button>
+    <label class="master">マスター音量 <input id="master" type="range" min="0" max="100" value="80" /> <output id="masterValue">80</output></label>
+    <span id="load" class="load"></span>
+  </section>
+
+  <section class="presets">
+    <span class="caption">プリセット（企画メモの初期案）</span>
+    <div id="presets"></div>
+  </section>
+
+  <section id="voices" class="voices"></section>
+
+  <section class="export">
+    <button id="copy" type="button">設定をコピー</button>
+    <span id="copied"></span>
+    <textarea id="json" rows="6" readonly></textarea>
+  </section>
+
+  <script src="../../widgets/ambient-window/scripts/sounds.js"></script>
+  <script src="lab.js"></script>
+</body>
+</html>

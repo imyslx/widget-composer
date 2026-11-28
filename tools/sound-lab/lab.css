@@ -1,0 +1,140 @@
+:root {
+  color-scheme: dark;
+  --bg: #0f1419;
+  --panel: #182028;
+  --line: #2a3742;
+  --text: #e3edf5;
+  --sub: #98aebd;
+  --accent: #efb56a;
+}
+
+body {
+  margin: 0;
+  padding: 24px 32px 40px;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.5 "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+header p {
+  margin: 0 0 20px;
+  color: var(--sub);
+}
+
+button {
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+button.active {
+  border-color: var(--accent);
+  background: rgba(239, 181, 106, 0.15);
+}
+
+input[type="range"] {
+  width: 220px;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+
+output {
+  display: inline-block;
+  width: 32px;
+  text-align: right;
+  color: var(--sub);
+}
+
+.transport,
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+}
+
+.presets #presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.caption,
+.load {
+  color: var(--sub);
+}
+
+.voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.voice {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.voice h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.voice .row {
+  display: grid;
+  grid-template-columns: 150px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.voice .row.volume {
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.voice .row input {
+  width: 100%;
+}
+
+.export textarea {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--sub);
+  font: 13px/1.4 Consolas, monospace;
+}

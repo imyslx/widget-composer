@@ -6,6 +6,17 @@
   <title>tr('Calendar Card')</title>
   <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles/main.css" />
+  <meta name="x-icue-property" content="weatherLocation" data-label="tr('Location')" data-type="search-combobox" data-values="LocationSearch.search" data-default="LocationSearch.getDefault" data-placeholder="tr('Search city')" />
+  <meta name="x-icue-property" content="temperatureUnit" data-label="tr('Temperature Units')" data-type="tab-buttons" data-values="[{'key':'celsius','value':'&#176;C'},{'key':'fahrenheit','value':'&#176;F'}]" data-default="iCUE.defaultTemperatureUnit() === '&#176;F' ? 'fahrenheit' : 'celsius'" />
+  <script id="x-icue-groups" type="application/json">
+  [
+    {
+      "title": "tr('Weather')",
+      "properties": ["weatherLocation", "temperatureUnit"],
+      "info": "tr('Weather data by Open-Meteo.com')"
+    }
+  ]
+  </script>
 </head>
 <body>
   <main class="card">
@@ -20,13 +31,18 @@
           </div>
         </div>
       </div>
-      <div class="now-weather" id="nowWeather"></div>
+      <div class="now-weather">
+        <div class="now-icon" id="nowIcon"></div>
+        <div class="now-temp" id="nowTemp"></div>
+        <div class="now-range" id="nowRange"></div>
+      </div>
     </section>
     <section class="bottom">
       <div class="divider"></div>
       <ol class="week" id="week"></ol>
     </section>
   </main>
+  <script src="scripts/icons.js"></script>
   <script src="scripts/main.js"></script>
 </body>
 </html>

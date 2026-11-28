@@ -1,12 +1,22 @@
 {
   "en": {
     "translation": {
-      "Calendar Card": "Calendar Card"
+      "Calendar Card": "Calendar Card",
+      "Weather": "Weather",
+      "Location": "Location",
+      "Search city": "Search city",
+      "Temperature Units": "Temperature Units",
+      "Weather data by Open-Meteo.com": "Weather data by Open-Meteo.com"
     }
   },
   "ja": {
     "translation": {
-      "Calendar Card": "カレンダーカード"
+      "Calendar Card": "カレンダーカード",
+      "Weather": "天気",
+      "Location": "場所",
+      "Search city": "都市を検索",
+      "Temperature Units": "温度の単位",
+      "Weather data by Open-Meteo.com": "天気データ：Open-Meteo.com"
     }
   }
 }

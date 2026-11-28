@@ -210,8 +210,12 @@ body {
   background: var(--divider);
 }
 
-/* Columns are 80 wide in the design and reach 4 px past the divider on each side. */
+/* Columns are 80 wide in the design and reach 4 px past the divider on each side.
+   On narrow slots (M) the row is scaled down so a column holds 68 design px:
+   a bit denser than the design (80), but with room between the days.
+   The row is 100vw - 40 design px wide. Other slots are wide enough and stay as is. */
 .week {
+  --u: min(calc(1vmin / 3), calc((100vw - 40vmin / 3) / (7 * 68)));
   display: flex;
   margin: calc(var(--u) * 10) calc(var(--u) * -4) 0;
   padding: 0;
@@ -232,7 +236,7 @@ body {
   top: 0;
   bottom: 0;
   left: 50%;
-  width: min(calc(var(--u) * 66), 92%);
+  width: min(calc(var(--u) * 66), 84%);
   transform: translateX(-50%);
   box-sizing: border-box;
   border-radius: calc(var(--u) * 9);

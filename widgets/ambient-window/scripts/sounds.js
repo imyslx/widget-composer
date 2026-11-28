@@ -187,8 +187,8 @@
   }
 
   // Campfire: a low roar that flickers, a little hiss, and the crackling of the wood:
-  //   - crackles: soft-edged ticks at 0.9-4 kHz, mostly quiet with a few loud ones, often in
-  //     quick clusters,
+  //   - crackles: soft-edged ticks, mostly quiet with a few loud ones, often in quick clusters.
+  //     "tone" sets how high they ring (1.4-5.5 kHz at the default),
   //   - fizz: many tiny, very quiet ticks that keep the crackling from sounding like isolated clicks,
   //   - pops: now and then a short crack with a small knock under it, then a trail of sparks
   //     that gets quieter.
@@ -196,7 +196,7 @@
   class Fire {
     constructor(sr) {
       this.sr = sr;
-      this.p = { roar: 0.6, hiss: 0.3, crackle: 0.5, pops: 0.35 };
+      this.p = { roar: 0.6, hiss: 0.3, crackle: 0.5, tone: 0.5, pops: 0.35 };
       this.brown = [new Brown(), new Brown()];
       this.lp = [new Biquad(), new Biquad()];
       this.pink = [new Pink(), new Pink()];
@@ -224,6 +224,11 @@
       this.crackleRate = 1.5 + 22 * Math.pow(this.p.crackle, 1.5); // clusters per second
       this.fizzRate = 10 + 70 * this.p.crackle;                    // tiny ticks per second
       this.popRate = 0.02 + 0.45 * this.p.pops * this.p.pops;      // pops per second
+      const t = this.p.tone;
+      this.crackleLow = 700 + 1400 * t;   // 0.7-2.1 kHz
+      this.crackleHigh = 3000 + 5000 * t; // 3-8 kHz
+      this.sparkLp[0].set(4500 + 5000 * t, sr);
+      this.sparkLp[1].set(4500 + 5000 * t, sr);
     }
     tick(amp, fLow, fHigh, q, decaySeconds, pan) {
       const sr = this.sr;
@@ -235,7 +240,7 @@
     }
     crackle(scale) {
       const amp = scale * (0.12 + 0.88 * Math.pow(Math.random(), 3));
-      this.tick(amp * 2.6, 900, 4100, 1.8 + Math.random() * 1.5, 0.0006 + Math.random() * 0.0018, 0.2 + Math.random() * 0.6);
+      this.tick(amp * 2.2, this.crackleLow, this.crackleHigh, 1.8 + Math.random() * 1.5, 0.0006 + Math.random() * 0.0018, 0.2 + Math.random() * 0.6);
     }
     fizz() {
       this.tick((0.03 + Math.random() * 0.09) * 2.6, 3000, 7000, 2, 0.0002 + Math.random() * 0.0003, 0.15 + Math.random() * 0.7);
@@ -245,7 +250,7 @@
       const [gl, gr] = panGains(pan);
       const amp = 0.75 + 0.25 * Math.random();
       // the crack
-      this.tick(amp * 3.0, 1100, 2700, 0.9, 0.002 + Math.random() * 0.002, pan);
+      this.tick(amp * 3.0, 900 + 600 * this.p.tone, 2200 + 1200 * this.p.tone, 0.9, 0.002 + Math.random() * 0.002, pan);
       // a small knock of the wood under it
       this.sparks.add({
         filter: new Biquad().lowpass(220 + Math.random() * 200, 0.7, sr),

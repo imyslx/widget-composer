@@ -38,10 +38,10 @@
 
 :root[data-bg="balanced"] {
   --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(18, 28, 40, 0.38) 100%);
-  --card-border: rgba(255, 255, 255, 0.14);
+  --card-border: rgba(255, 255, 255, 0.10);
   --card-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.20),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
   --card-filter: blur(18px) saturate(145%);
   --cloud-fill: rgba(30, 46, 58, 0.85);
 }
@@ -52,10 +52,10 @@
     radial-gradient(ellipse 40% 55% at 0% 100%, rgba(70, 205, 225, 0.16), transparent 100%),
     radial-gradient(ellipse 40% 55% at 100% 100%, rgba(150, 95, 235, 0.18), transparent 100%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(14, 22, 34, 0.58) 100%);
-  --card-border: rgba(255, 255, 255, 0.22);
+  --card-border: rgba(255, 255, 255, 0.15);
   --card-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
     inset 0 calc(var(--u) * -24) calc(var(--u) * 48) rgba(0, 0, 0, 0.22);
   --card-filter: blur(26px) saturate(165%);
   --cloud-fill: rgba(26, 40, 52, 0.88);
@@ -63,8 +63,8 @@
 
 :root[data-bg="light"] {
   --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(18, 28, 40, 0.16) 100%);
-  --card-border: rgba(255, 255, 255, 0.12);
-  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
   --card-filter: blur(10px) saturate(125%);
   --cloud-fill: rgba(30, 46, 58, 0.7);
 }
@@ -234,11 +234,12 @@ body {
  * ever gets less than 68 design px, the row is scaled down to keep room between the days.
  *
  * Narrow slots (M and the vertical ones) show 5 days (see main.js) and put the divider at
- * the middle of the card. The days follow docs/design/calendar-card-m-goal.svg, where a
- * column is 43 px wide and a day with the gap above it is 97 px tall. --u is the larger
- * size that still fits both the column width and the lower half of the card.
+ * 55% of the card height, which leaves room above it for a "NEXT" line later.
+ * The days follow docs/design/calendar-card-m-goal.svg, where a column is 43 px wide and
+ * a day with the gap above it is 97 px tall. --u is the larger size that still fits both
+ * the column width and the lower 45% of the card.
  * The row is the card content: 100vw - 48 design px of padding (16vmin) - 2 px of border.
- * The lower half is 50vh - 14 design px of bottom padding - 1 px of border.
+ * The lower part is 45vh - 14 design px of bottom padding - 1 px of border.
  */
 .week {
   --u: min(calc(1vmin / 3), calc((100vw - 40vmin / 3) / (7 * 68)));
@@ -270,13 +271,13 @@ body {
 @media (max-aspect-ratio: 2 / 1) {
   .bottom {
     position: absolute;
-    top: 50%;
+    top: 55%;
     left: calc(var(--u) * 24);
     right: calc(var(--u) * 24);
   }
 
   .week {
-    --u: min(calc((100vw - 16vmin - 2px) / (5 * 43)), calc((50vh - 14vmin / 3 - 1px) / 97));
+    --u: min(calc((100vw - 16vmin - 2px) / (5 * 43)), calc((45vh - 14vmin / 3 - 1px) / 97));
     --row-gap: 9;
     --row-inset: 0;
     --day-h: 88;
@@ -385,7 +386,7 @@ body {
 .temp-min {
   justify-self: start;
   font-size: calc(var(--u) * var(--min-size));
-  color: #829fb4;
+  color: #95afc3;
 }
 
 .day-mark {

@@ -111,7 +111,11 @@ body {
 
 /* ---- Top: today ---- */
 
+/* The date and the weather need about 360 design px side by side. On narrow slots (M)
+   the content is less than that, so the whole top row is scaled down to fit.
+   The content is 100vw - 48 design px (padding) - 2 px (border). Wider slots stay as is. */
 .top {
+  --u: min(calc(1vmin / 3), calc((100vw - 16vmin - 2px) / 360));
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -164,17 +168,26 @@ body {
 
 /* ---- Top right: weather now ---- */
 
-/* Centered 85 px from the card's right edge, like the design (x = 515 of 600). */
+/*
+ * Icon on the left, temperature on its right, and H / L centered below both,
+ * like the "28" + SAT / NOV block. The icon's top lines up with the top of the big
+ * number (design y 43) and the H / L baseline with the number's baseline (y 109).
+ */
 .now-weather {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "icon temp"
+    "range range";
   align-items: center;
-  width: calc(var(--u) * 122);
-  text-align: center;
+  column-gap: calc(var(--u) * 8);
+  margin-top: calc(var(--u) * 25.5);
   line-height: 1;
 }
 
+/* The icons are drawn 2/32 below the top of their box. */
 .now-icon {
+  grid-area: icon;
   width: calc(var(--u) * 56);
   height: calc(var(--u) * 56);
 }
@@ -186,37 +199,19 @@ body {
 }
 
 .now-temp {
-  margin-top: calc(var(--u) * -2);
-  font-size: calc(var(--u) * 43);
+  grid-area: temp;
+  font-size: calc(var(--u) * 40);
   font-weight: 300;
   color: #f4f7fa;
 }
 
 .now-range {
-  margin-top: calc(var(--u) * 6);
-  font-size: calc(var(--u) * 12);
+  grid-area: range;
+  justify-self: center;
+  margin-top: calc(var(--u) * 1.5);
+  font-size: calc(var(--u) * 13);
   color: var(--text-sub);
   white-space: nowrap;
-}
-
-/* The weather block is centered on the big date number (design y 45 to 113),
-   so its top and bottom stay close to the number's. */
-.now-weather {
-  margin-top: calc(var(--u) * 23);
-}
-
-.now-icon {
-  width: calc(var(--u) * 28);
-  height: calc(var(--u) * 28);
-}
-
-.now-temp {
-  margin-top: calc(var(--u) * -2);
-  font-size: calc(var(--u) * 34);
-}
-
-.now-range {
-  margin-top: calc(var(--u) * 3);
 }
 
 /* ---- Bottom: next 7 days ---- */
@@ -230,36 +225,86 @@ body {
   background: var(--divider);
 }
 
-/* Columns are 80 wide in the design and reach 4 px past the divider on each side.
-   On narrow slots (M) the row is scaled down so a column holds 68 design px:
-   a bit denser than the design (80), but with room between the days.
-   The row is 100vw - 40 design px wide. Other slots are wide enough and stay as is. */
+/*
+ * The 7-day row. Every size below is a number of --u, so a slot can swap in another set.
+ *
+ * Wide slots (S, L, XL) follow docs/design/calendar-card-goal.svg: --u is 1 design px and
+ * a column is 80 of them. The row reaches 4 px past the divider on each side. If a column
+ * ever gets less than 68 design px, the row is scaled down to keep room between the days.
+ *
+ * Narrow slots (M and the vertical ones) follow docs/design/calendar-card-m-goal.svg, where
+ * the row is 301 px wide and lines up with the divider; --u becomes 1/301 of the row.
+ * The row is the card content: 100vw - 48 design px of padding (16vmin) - 2 px of border.
+ */
 .week {
   --u: min(calc(1vmin / 3), calc((100vw - 40vmin / 3) / (7 * 68)));
+  --row-gap: 10;
+  --row-inset: -4;
+  --day-h: 114;
+  --box-w: 66;
+  --box-r: 9;
+  --label-top: 9;
+  --label-size: 10;
+  --date-top: 24;
+  --date-size: 22;
+  --icon-top: 50;
+  --icon-size: 32;
+  --temps-top: 87;
+  --temps-gap: 8;
+  --max-size: 14;
+  --min-size: 12;
+  --mark-top: 110;
+  --mark-w: 26;
+  --mark-h: 2;
+
   display: flex;
-  margin: calc(var(--u) * 10) calc(var(--u) * -4) 0;
+  margin: calc(var(--u) * var(--row-gap)) calc(var(--u) * var(--row-inset)) 0;
   padding: 0;
   list-style: none;
+}
+
+@media (max-aspect-ratio: 2 / 1) {
+  .week {
+    --u: calc((100vw - 16vmin - 2px) / 301);
+    --row-gap: 9;
+    --row-inset: 0;
+    --day-h: 88;
+    --box-w: 38;
+    --box-r: 6;
+    --label-top: 7.7;
+    --label-size: 8;
+    --date-top: 19.3;
+    --date-size: 15;
+    --icon-top: 37;
+    --icon-size: 26;
+    --temps-top: 67;
+    --temps-gap: 6;
+    --max-size: 11;
+    --min-size: 9;
+    --mark-top: 83;
+    --mark-w: 18;
+    --mark-h: 1.5;
+  }
 }
 
 .day {
   position: relative;
   flex: 1 1 0;
-  height: calc(var(--u) * 114);
+  height: calc(var(--u) * var(--day-h));
 }
 
-/* The highlight box for today: 66 x 114, centered in its column.
-   On narrow slots it shrinks so it does not cover the next day. */
+/* The highlight box for today, centered in its column. It never takes more than 90%
+   of the column, so it does not touch the next day. */
 .day::before {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: 50%;
-  width: min(calc(var(--u) * 66), 84%);
+  width: min(calc(var(--u) * var(--box-w)), 90%);
   transform: translateX(-50%);
   box-sizing: border-box;
-  border-radius: calc(var(--u) * 9);
+  border-radius: calc(var(--u) * var(--box-r));
 }
 
 .day.is-today::before {
@@ -276,8 +321,8 @@ body {
 }
 
 .day-label {
-  top: calc(var(--u) * 9);
-  font-size: calc(var(--u) * 10);
+  top: calc(var(--u) * var(--label-top));
+  font-size: calc(var(--u) * var(--label-size));
   letter-spacing: 0.1em;
   color: var(--text-sub);
 }
@@ -287,16 +332,16 @@ body {
 }
 
 .day-date {
-  top: calc(var(--u) * 24);
-  font-size: calc(var(--u) * 22);
+  top: calc(var(--u) * var(--date-top));
+  font-size: calc(var(--u) * var(--date-size));
   font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--text-date);
 }
 
 .day-icon {
-  top: calc(var(--u) * 50);
-  height: calc(var(--u) * 32);
+  top: calc(var(--u) * var(--icon-top));
+  height: calc(var(--u) * var(--icon-size));
 }
 
 .cloud-body {
@@ -305,30 +350,30 @@ body {
 
 .day-icon svg {
   display: block;
-  width: calc(var(--u) * 32);
-  height: calc(var(--u) * 32);
+  width: calc(var(--u) * var(--icon-size));
+  height: calc(var(--u) * var(--icon-size));
   margin: 0 auto;
 }
 
-/* High ends 3 px left of center, low starts 5 px right of it. */
+/* The high ends just left of center and the low starts just right of it. */
 .day-temps {
-  top: calc(var(--u) * 87);
+  top: calc(var(--u) * var(--temps-top));
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: calc(var(--u) * 8);
+  column-gap: calc(var(--u) * var(--temps-gap));
   align-items: baseline;
   transform: translateX(calc(var(--u) * 1));
 }
 
 .temp-max {
   justify-self: end;
-  font-size: calc(var(--u) * 14);
+  font-size: calc(var(--u) * var(--max-size));
   color: #e1ebf3;
 }
 
 .temp-min {
   justify-self: start;
-  font-size: calc(var(--u) * 12);
+  font-size: calc(var(--u) * var(--min-size));
   color: #829fb4;
 }
 
@@ -338,11 +383,11 @@ body {
 
 .is-today .day-mark {
   display: block;
-  top: calc(var(--u) * 110);
+  top: calc(var(--u) * var(--mark-top));
   left: 50%;
   right: auto;
-  width: calc(var(--u) * 26);
-  height: calc(var(--u) * 2);
+  width: calc(var(--u) * var(--mark-w));
+  height: calc(var(--u) * var(--mark-h));
   transform: translateX(-50%);
   border-radius: calc(var(--u) * 1);
   background: var(--today-mark);

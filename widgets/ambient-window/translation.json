@@ -23,7 +23,8 @@
       "Light Speed": "Light Speed",
       "Light Spread": "Light Spread",
       "Particle Density": "Particle Density",
-      "Sound Response": "Sound Response"
+      "Sound Response": "Sound Response",
+      "No Background": "No Background"
     }
   },
   "ja": {
@@ -50,7 +51,8 @@
       "Light Speed": "光の速さ",
       "Light Spread": "光の広がり",
       "Particle Density": "火の粉の量",
-      "Sound Response": "音との連動"
+      "Sound Response": "音との連動",
+      "No Background": "背景なし"
     }
   }
 }

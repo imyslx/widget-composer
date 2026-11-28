@@ -97,8 +97,27 @@ body {
   background: radial-gradient(ellipse 45% 38% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 100%);
 }
 
-/* Browser check only (?backdrop=1): something behind the glass, like an iCUE background. */
-:root[data-backdrop][data-style="glow"] {
+/* ---- No Background: only the clock, the scene card and the mixer, over whatever iCUE shows
+   behind the widget (an image or a video). A soft shadow keeps the text readable on any
+   background. ---- */
+:root[data-style="none"],
+:root[data-style="none"] body {
+  background: transparent;
+}
+
+:root[data-style="none"] #scene,
+:root[data-style="none"] .shade {
+  display: none;
+}
+
+:root[data-style="none"] .info {
+  text-shadow:
+    0 0 calc(var(--u) * 10) rgba(0, 0, 0, 0.55),
+    0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, 0.45);
+}
+
+/* Browser check only (?backdrop=1): something behind the widget, like an iCUE background. */
+:root[data-backdrop]:not([data-style="illustration"]) {
   background:
     radial-gradient(40% 70% at 80% 0%, rgba(60, 210, 230, 0.45), transparent 70%),
     radial-gradient(35% 60% at 95% 100%, rgba(150, 80, 230, 0.45), transparent 70%),

@@ -63,7 +63,7 @@ function settings() {
   return {
     showClock: show === undefined ? true : show === true || show === "true",
     format12: read("timeFormat") === "12h",
-    style: style === "illustration" ? "illustration" : "glow",
+    style: style === "illustration" || style === "none" ? style : "glow",
     background: query.has("backgroundOpacity") || read("backgroundOpacity") !== undefined ? percent("backgroundOpacity") : 0.7,
     glow: {
       palette: query.get("palette") || read("glowPalette") || "scene",
@@ -312,14 +312,14 @@ function applyLook() {
   html.style.setProperty("--smoke", String(s.background));
   html.toggleAttribute("data-opaque", s.background >= 1);
   if (s.style !== sceneStyle) {
-    const running = !!raf;
     stopScene();
     const { CampfireScene, GlowScene } = window.AmbientScene;
-    scene = s.style === "glow" ? new GlowScene($("scene")) : new CampfireScene($("scene"));
+    // No Background draws nothing: the canvas is hidden and nothing runs each frame.
+    scene = s.style === "none" ? null : s.style === "glow" ? new GlowScene($("scene")) : new CampfireScene($("scene"));
     sceneStyle = s.style;
-    if (running) startScene();
+    startScene();
   }
-  if (scene.configure) scene.configure(s.glow);
+  if (scene && scene.configure) scene.configure(s.glow);
 }
 
 function startScene() {

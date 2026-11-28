@@ -1,0 +1,99 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #0d1218;
+  color: #e3edf5;
+  font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+
+.probe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+}
+
+.results {
+  box-sizing: border-box;
+  padding: 2.2vmin 2.6vmin;
+  overflow: hidden;
+}
+
+h1 {
+  margin: 0 0 1vmin;
+  font-size: 3.4vmin;
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 2.35vmin;
+  line-height: 1.25;
+}
+
+td {
+  padding: 0.35vmin 0.8vmin;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  vertical-align: top;
+}
+
+td:first-child {
+  width: 52%;
+  color: #98aebd;
+}
+
+td.ok {
+  color: #8fe0a0;
+}
+
+td.ng {
+  color: #ff9b8f;
+}
+
+.hint {
+  margin: 1vmin 0 0;
+  font-size: 2.1vmin;
+  color: #98aebd;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.stage iframe {
+  position: absolute;
+  border: 0;
+}
+
+#childSrc {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Covers the right half of the child. Taps should pass through to the child,
+   and the stripes under it should look blurred if the element blur works. */
+#front {
+  top: 0;
+  right: 0;
+  width: 50%;
+  height: 100%;
+  pointer-events: none;
+  background: transparent;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-left: 2px solid rgba(255, 255, 255, 0.5);
+}
+
+#childSrcdoc {
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+}

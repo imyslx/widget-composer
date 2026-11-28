@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Composer Probe">
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#111d27" stroke="#647d8a" stroke-opacity=".5" stroke-width="2"/>
+  <rect x="24" y="30" width="62" height="44" rx="8" fill="#1f6f8b"/>
+  <rect x="42" y="54" width="62" height="44" rx="8" fill="none" stroke="#f2c14e" stroke-width="4"/>
+</svg>

@@ -1,0 +1,31 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+  /* Sharp stripes, so a blur in front of them is easy to see. */
+  background: repeating-linear-gradient(45deg, #1f6f8b 0 14px, #f2c14e 14px 28px);
+}
+
+.box {
+  position: absolute;
+  left: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 2vmin 3vmin;
+  border-radius: 2vmin;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.big {
+  font-size: 5vmin;
+  font-weight: 700;
+}
+
+#taps {
+  margin-top: 1vmin;
+  font-size: 3.4vmin;
+}

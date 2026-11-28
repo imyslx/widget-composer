@@ -1,0 +1,16 @@
+{
+  "en": {
+    "translation": {
+      "Composer Probe": "Composer Probe",
+      "Probe Text": "Probe Text",
+      "Module In Subfolder": "Module In Subfolder"
+    }
+  },
+  "ja": {
+    "translation": {
+      "Composer Probe": "Composer Probe",
+      "Probe Text": "確認用の文字",
+      "Module In Subfolder": "サブフォルダのモジュール"
+    }
+  }
+}

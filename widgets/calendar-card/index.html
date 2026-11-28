@@ -9,14 +9,23 @@
 </head>
 <body>
   <main class="card">
-    <div class="label">CALENDAR</div>
-    <div class="today">
-      <div class="day-number" id="dayNumber"></div>
-      <div class="day-meta">
-        <div class="weekday" id="weekday"></div>
-        <div class="month-year" id="monthYear"></div>
+    <section class="top">
+      <div class="today-block">
+        <div class="label">CALENDAR</div>
+        <div class="today">
+          <div class="day-number" id="dayNumber"></div>
+          <div class="day-meta">
+            <div class="weekday" id="weekday"></div>
+            <div class="month-year" id="monthYear"></div>
+          </div>
+        </div>
       </div>
-    </div>
+      <div class="now-weather" id="nowWeather"></div>
+    </section>
+    <section class="bottom">
+      <div class="divider"></div>
+      <ol class="week" id="week"></ol>
+    </section>
   </main>
   <script src="scripts/main.js"></script>
 </body>

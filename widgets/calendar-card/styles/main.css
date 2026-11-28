@@ -1,14 +1,26 @@
+/*
+ * Layout is taken from docs/design/calendar-card-goal.svg (600x300).
+ * One design px equals 1/3 vmin, so the card keeps the same proportions
+ * on every slot height. Comments show the design px value.
+ */
+
 :root {
   --card-bg-start: #263b46;
   --card-bg-end: #111d27;
   --card-border: rgba(100, 125, 138, 0.5);
+  --divider: rgba(183, 208, 222, 0.2);
+
   --text-strong: #f5f8fc;
   --text-main: #e3edf5;
   --text-sub: #aabecb;
   --text-label: #98aebd;
+  --text-date: #eef5fa;
 
-  /* Sizes scale with the short edge of the slot. */
-  --u: 1vmin;
+  --today: #94d8e9;
+  --today-label: #91d8e8;
+  --today-mark: #9bdfed;
+
+  --u: calc(1vmin / 3); /* 1 design px */
 }
 
 html,
@@ -21,49 +33,168 @@ body {
 }
 
 body {
-  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI", system-ui, sans-serif;
   color: var(--text-main);
 }
 
 .card {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
-  padding: calc(var(--u) * 7) calc(var(--u) * 7.5);
+  padding: calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * 14);
   border: 1px solid var(--card-border);
-  border-radius: calc(var(--u) * 6);
-  background: linear-gradient(135deg, var(--card-bg-start), var(--card-bg-end));
+  border-radius: calc(var(--u) * 18);
+  background: linear-gradient(to bottom right, var(--card-bg-start), var(--card-bg-end));
+}
+
+/* ---- Top: today ---- */
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
 }
 
 .label {
-  font-size: calc(var(--u) * 3.4);
+  font-size: calc(var(--u) * 10);
+  line-height: 1;
   letter-spacing: 0.3em;
   color: var(--text-label);
 }
 
 .today {
   display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 5);
-  margin-top: calc(var(--u) * 2);
+  align-items: flex-start;
+  gap: calc(var(--u) * 27.5);
+  margin-top: calc(var(--u) * -1);
 }
 
+/* The design draws the number from x = 20, 4 px left of the label. */
 .day-number {
-  font-size: calc(var(--u) * 31);
+  margin-left: calc(var(--u) * -4);
+  font-size: calc(var(--u) * 94);
   font-weight: 200;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--text-strong);
 }
 
+.day-meta {
+  margin-top: calc(var(--u) * 20.5);
+}
+
 .weekday {
-  font-size: calc(var(--u) * 8.3);
+  font-size: calc(var(--u) * 25);
   font-weight: 300;
+  line-height: 1;
   letter-spacing: 0.16em;
+  color: var(--text-main);
 }
 
 .month-year {
-  margin-top: calc(var(--u) * 1.5);
-  font-size: calc(var(--u) * 5);
+  margin-top: calc(var(--u) * 10.5);
+  font-size: calc(var(--u) * 15);
+  line-height: 1;
   letter-spacing: 0.13em;
   color: var(--text-sub);
+}
+
+/* ---- Bottom: next 7 days ---- */
+
+.bottom {
+  margin-top: auto;
+}
+
+.divider {
+  height: 1px;
+  background: var(--divider);
+}
+
+/* Columns are 80 wide in the design and reach 4 px past the divider on each side. */
+.week {
+  display: flex;
+  margin: calc(var(--u) * 10) calc(var(--u) * -4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day {
+  position: relative;
+  flex: 1 1 0;
+  height: calc(var(--u) * 114);
+}
+
+/* The highlight box for today: 66 x 114, centered in its column.
+   On narrow slots it shrinks so it does not cover the next day. */
+.day::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: min(calc(var(--u) * 66), 92%);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  border-radius: calc(var(--u) * 9);
+}
+
+.day.is-today::before {
+  border: 1px solid color-mix(in srgb, var(--today) 35%, transparent);
+  background: color-mix(in srgb, var(--today) 10%, transparent);
+}
+
+.day > * {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  line-height: 1;
+}
+
+.day-label {
+  top: calc(var(--u) * 9);
+  font-size: calc(var(--u) * 10);
+  letter-spacing: 0.1em;
+  color: var(--text-sub);
+}
+
+.is-today .day-label {
+  color: var(--today-label);
+}
+
+.day-date {
+  top: calc(var(--u) * 24);
+  font-size: calc(var(--u) * 22);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-date);
+}
+
+/* Weather slots are filled in the next step. */
+.day-icon {
+  top: calc(var(--u) * 52);
+  height: calc(var(--u) * 28);
+}
+
+.day-temps {
+  top: calc(var(--u) * 89);
+  height: calc(var(--u) * 14);
+}
+
+.day-mark {
+  display: none;
+}
+
+.is-today .day-mark {
+  display: block;
+  top: calc(var(--u) * 110);
+  left: 50%;
+  right: auto;
+  width: calc(var(--u) * 26);
+  height: calc(var(--u) * 2);
+  transform: translateX(-50%);
+  border-radius: calc(var(--u) * 1);
+  background: var(--today-mark);
 }

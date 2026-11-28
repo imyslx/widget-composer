@@ -17,7 +17,7 @@
   const ROAR = 1.8, HOWL = 5.6, HISS = 0.8;
 
   // Campfire layer levels.
-  const FIRE_ROAR = 1.0, FIRE_BODY = 0.9, FIRE_HISS = 0.5, FIRE_SIZZLE = 0.2, FIRE_AIR = 0.035, CRACKLE = 2.9, FIZZ = 1.0, POP = 0.85, FIRE_OUT = 1.35, FIRE_LIMIT = 0.9;
+  const FIRE_ROAR = 1.0, FIRE_BODY = 0.9, FIRE_HISS = 0.5, FIRE_SIZZLE = 0.2, FIRE_AIR = 0.035, CRACKLE = 2.9, FIZZ = 1.0, POP = 0.85, FIRE_OUT = 1.35, FIRE_LIMIT = 0.9, CRACKLE_SPREAD = 1.2;
 
   function noise() {
     return Math.random() * 2 - 1;
@@ -100,6 +100,7 @@
   // Short decaying sounds (rain drops, fire crackles). Each one is noise or a rising sine,
   // shaped by an exponential decay, panned once. A grain with "attack" starts from silence:
   // its shape is the difference of the decay and a faster attack decay, which rounds the click.
+  // A grain may have a second filter ("filter2", for example its own lowpass), run after the first.
   class Grains {
     constructor(max) { this.list = []; this.max = max; }
     add(grain) { if (this.list.length < this.max) this.list.push(grain); }
@@ -121,6 +122,7 @@
           g.step += g.rise;
           s = Math.sin(g.phase) * e;
         }
+        if (g.filter2) s = g.filter2.run(s);
         g.env *= g.decay;
         out[0] += s * g.gl;
         out[1] += s * g.gr;
@@ -196,8 +198,10 @@
   //     ("roar" sets the roar and body, "hiss" the hiss, sizzle and air),
   //   - crackles: each one is a bright burst above about 1 kHz, a soft-edged tick at a random
   //     pitch, and some wood under them, with no ringing; they come at an uneven but steady pace
-  //     and now and then in a short cluster ("tone" sets how bright they are),
+  //     and now and then in a short, loose cluster. Each crackle has its own brightness, spread
+  //     around "tone": at the default the darkest and the brightest both come up,
   //   - fizz: many tiny, very quiet ticks around 2.5-5.5 kHz ("fizz" sets how many),
+  //     pops, splits and fizz go through a lowpass at 6 kHz, as they did in e06f806,
   //   - pops (from e06f806): a sharp high attack over a short low-mid knock, then a trail of sparks,
   //   - splits (from e06f806): a few short, irregular bursts at 0.6-3.5 kHz, like a log cracking
   //     ("pops" sets how often pops and splits come).
@@ -220,7 +224,6 @@
       this.flutter = new Drift(0.12, sr);
       this.sparks = new Grains(192);
       this.sparkOut = [0, 0];
-      this.sparkLp = [new OnePole(10000, sr), new OnePole(10000, sr)];
       this.nextCrackle = 0;  // samples until the next crackle (or short cluster)
       this.cluster = 0;      // crackles left in the current cluster
       this.clusterWait = 0;  // samples until the next one
@@ -236,7 +239,7 @@
     }
     set(p) { Object.assign(this.p, p); this.apply(); }
     apply() {
-      const sr = this.sr, t = this.p.tone;
+      const sr = this.sr;
       for (let c = 0; c < 2; c++) {
         this.roarHp[c].highpass(55, 0.7, sr);
         this.roarLp[c].lowpass(240 + c * 20, 0.7, sr);
@@ -244,10 +247,7 @@
         this.hissBp[c].bandpass(1600, 0.7, sr);
         this.sizzle[c].bandpass(4000 + c * 300, 1.2, sr);
         this.air[c].highpass(10000, 0.7, sr);
-        this.sparkLp[c].set(5000 + 9000 * t, sr);
       }
-      this.crackleLow = 1000 + 1200 * t;  // the tick's pitch range: 1-2.2 kHz ...
-      this.crackleHigh = 2500 + 3500 * t; // ... to 2.5-6 kHz
       this.crackleRate = 17 * Math.pow(this.p.crackle, 1.2);      // crackles (or clusters) per second
       this.crackleMean = this.crackleRate > 0 ? sr / this.crackleRate : Infinity; // samples between them
       if (this.crackleRate <= 0) this.nextCrackle = Infinity;
@@ -256,32 +256,37 @@
       this.popRate = 0.5 * this.p.pops * this.p.pops;             // pops per second
       this.splitRate = 0.35 * this.p.pops * this.p.pops;          // splits per second
     }
-    grain(amp, filter, attackSeconds, decaySeconds, pan) {
+    grain(amp, filter, attackSeconds, decaySeconds, pan, filter2) {
       const sr = this.sr;
       const [gl, gr] = panGains(pan);
-      this.sparks.add({ filter, env: amp, attackEnv: amp, attack: decayFor(attackSeconds, sr), decay: decayFor(decaySeconds, sr), gl, gr });
+      this.sparks.add({ filter, filter2, env: amp, attackEnv: amp, attack: decayFor(attackSeconds, sr), decay: decayFor(decaySeconds, sr), gl, gr });
     }
     crackle(scale) {
       const sr = this.sr;
       const amp = scale * (0.2 + 0.8 * Math.pow(Math.random(), 2)) * CRACKLE;
       const pan = 0.2 + Math.random() * 0.6;
-      const f = this.crackleLow + Math.random() * (this.crackleHigh - this.crackleLow);
+      // This crackle's brightness b (0..1), spread around "tone". With the default spread, a tone of
+      // 0.5 gives crackles from the darkest (what tone 0 used to give) to the brightest (tone 1),
+      // with a few at each end.
+      const b = Math.min(1, Math.max(0, this.p.tone + (Math.random() - 0.5) * CRACKLE_SPREAD));
+      const f = 1000 + 1200 * b + Math.random() * (1500 + 2300 * b); // 1-2.5 kHz ... 2.2-6 kHz
+      const top = 5000 + 9000 * b;                                   // its lowpass: 5 ... 14 kHz
       // the bright burst
-      this.grain(amp * 0.38, new Biquad().highpass(900 + Math.random() * 1600, 0.6, sr), 0.0001, 0.0005 + Math.random() * 0.0015, pan);
+      this.grain(amp * 0.38, new Biquad().highpass(900 + Math.random() * 1600, 0.6, sr), 0.0001, 0.0005 + Math.random() * 0.0015, pan, new OnePole(top, sr));
       // the soft-edged tick
-      this.grain(amp * 0.6, new Biquad().bandpass(f, 0.8 + Math.random() * 0.5, sr), 0.00015, 0.0006 + Math.random() * 0.0014, pan);
+      this.grain(amp * 0.6, new Biquad().bandpass(f, 0.8 + Math.random() * 0.5, sr), 0.00015, 0.0006 + Math.random() * 0.0014, pan, new OnePole(top, sr));
       // the wood under them: broad and a little longer
       this.grain(amp * 0.55, new Biquad().bandpass(500 + Math.random() * 2000, 0.5, sr), 0.0003, 0.001 + Math.random() * 0.002, pan);
     }
     fizz() {
-      this.grain((0.02 + Math.random() * 0.05) * FIZZ, new Biquad().bandpass(2500 + Math.random() * 3000, 1, this.sr), 0.00015, 0.0002 + Math.random() * 0.0003, 0.15 + Math.random() * 0.7);
+      this.grain((0.02 + Math.random() * 0.05) * FIZZ, new Biquad().bandpass(2500 + Math.random() * 3000, 1, this.sr), 0.00015, 0.0002 + Math.random() * 0.0003, 0.15 + Math.random() * 0.7, new OnePole(6000, this.sr));
     }
     // The pop of e06f806, at the same loudness it had there.
     pop() {
       const sr = this.sr, pan = 0.25 + Math.random() * 0.5;
       const amp = (0.75 + 0.25 * Math.random()) * POP;
       // a sharp high attack
-      this.grain(amp * 1.8, new Biquad().bandpass(2500 + Math.random() * 2500, 0.7, sr), 0.0001, 0.0008 + Math.random() * 0.0007, pan);
+      this.grain(amp * 1.8, new Biquad().bandpass(2500 + Math.random() * 2500, 0.7, sr), 0.0001, 0.0008 + Math.random() * 0.0007, pan, new OnePole(6000, sr));
       // a short low-mid knock under it
       this.grain(amp * 2.05, new Biquad().bandpass(250 + Math.random() * 400, 0.8, sr), 0.0005, 0.006 + Math.random() * 0.008, pan);
       // then a trail of sparks that gets quieter
@@ -297,7 +302,7 @@
     }
     // A burst of a split, as in e06f806.
     burst(amp) {
-      this.grain(amp * POP * 1.9, new Biquad().bandpass(600 + Math.random() * 2900, 0.6, this.sr), 0.0002, 0.0015 + Math.random() * 0.0035, this.splitPan);
+      this.grain(amp * POP * 1.9, new Biquad().bandpass(600 + Math.random() * 2900, 0.6, this.sr), 0.0002, 0.0015 + Math.random() * 0.0035, this.splitPan, new OnePole(6000, this.sr));
     }
     // Plays one event now, so each can be heard on its own in the sound lab.
     audition(what) {
@@ -330,7 +335,7 @@
         if (this.cluster > 0 && --this.clusterWait <= 0) {
           this.crackle(1);
           this.cluster--;
-          this.clusterWait = Math.round(sr * (0.006 + Math.random() * 0.03));
+          this.clusterWait = Math.round(sr * (0.015 + Math.random() * 0.04));
         }
         if (this.trail > 0 && --this.trailWait <= 0) {
           this.crackle(this.trailAmp);
@@ -348,7 +353,7 @@
             + this.hissBp[c].run(pk) * p.hiss * (0.4 + 0.6 * flicker) * FIRE_HISS
             + this.sizzle[c].run(wh) * p.hiss * (0.5 + 0.5 * flutter) * FIRE_SIZZLE
             + this.air[c].run(wh) * p.hiss * FIRE_AIR
-            + this.sparkLp[c].run(spark[c]);
+            + spark[c];
         }
         L[i] = FIRE_LIMIT * Math.tanh(out[0] * FIRE_OUT / FIRE_LIMIT);
         R[i] = FIRE_LIMIT * Math.tanh(out[1] * FIRE_OUT / FIRE_LIMIT);

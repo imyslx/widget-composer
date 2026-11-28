@@ -13,6 +13,9 @@
 
   const TAU = Math.PI * 2;
 
+  // Wind layer levels.
+  const ROAR = 1.8, HOWL = 5.6, HISS = 0.8;
+
   function noise() {
     return Math.random() * 2 - 1;
   }
@@ -129,7 +132,7 @@
   class Rain {
     constructor(sr) {
       this.sr = sr;
-      this.p = { density: 0.55, wash: 0.5, plink: 0.25, brightness: 0.5 };
+      this.p = { density: 0.55, wash: 0.5, plink: 0.2, brightness: 0.5 };
       this.pink = [new Pink(), new Pink()];
       this.hp = [new Biquad(), new Biquad()];
       this.lp = [new Biquad(), new Biquad()];
@@ -152,10 +155,12 @@
       const amp = Math.pow(Math.random(), 2.5);
       const [gl, gr] = panGains(Math.random());
       if (Math.random() < this.p.plink) {
-        const f = 900 + Math.random() * 2400 * (0.6 + b);
-        const life = 0.006 + Math.random() * 0.014;
+        // The pitch rises by 10-30% over the time the plip is heard (about 4 decay times).
+        // A bigger or slower rise sounds like a laser rather than water.
+        const f = 700 + Math.random() * 1600 * (0.6 + b);
+        const life = 0.0025 + Math.random() * 0.005;
         const step = TAU * f / sr;
-        this.drops.add({ phase: 0, step, rise: step * (0.4 + Math.random() * 0.6) / (life * sr), env: amp * 0.35, decay: decayFor(life, sr), gl, gr });
+        this.drops.add({ phase: 0, step, rise: step * (0.1 + Math.random() * 0.2) / (4 * life * sr), env: amp * 0.3, decay: decayFor(life, sr), gl, gr });
       } else {
         const f = 1200 + Math.random() * 5200 * (0.5 + b);
         this.drops.add({ filter: new Biquad().bandpass(f, 2 + Math.random() * 6, sr), env: amp * 1.1, decay: decayFor(0.0015 + Math.random() * 0.006, sr), gl, gr });
@@ -169,8 +174,8 @@
         out[0] = this.lp[0].run(this.hp[0].run(this.pink[0].run())) * m;
         out[1] = this.lp[1].run(this.hp[1].run(this.pink[1].run())) * m;
         this.drops.run(out);
-        L[i] = out[0] * 1.5;
-        R[i] = out[1] * 1.5;
+        L[i] = out[0] * 1.8;
+        R[i] = out[1] * 1.8;
       }
     }
   }
@@ -269,40 +274,66 @@
     }
   }
 
-  // Wind: noise through a band that moves with the gusts, over a low rumble.
+  // Wind in three layers that all follow the gusts: a low roar that swells and brightens,
+  // a narrow band (a howl) that comes forward and rises in pitch in stronger gusts, and a
+  // little hiss at the top of the strongest ones. Gusts come every few seconds, with a quick
+  // flutter inside them and a slow change of the overall level. "gust" sets how much it moves.
   class Wind {
     constructor(sr) {
       this.sr = sr;
-      this.p = { strength: 0.6, gust: 0.5 };
+      this.p = { strength: 0.6, gust: 0.6 };
+      this.brown = [new Brown(), new Brown()];
+      this.roar = [new Biquad(), new Biquad()];
       this.pink = [new Pink(), new Pink()];
-      this.bp = [new Biquad(), new Biquad()];
-      this.brown = new Brown();
-      this.rumble = new Biquad();
-      this.gusts = new Drift(4, sr);
-      this.wobble = new Drift(0.7, sr);
+      this.band = [new Biquad(), new Biquad()];
+      this.hiss = [new Biquad(), new Biquad()];
+      this.gusts = new Drift(2.5, sr);
+      this.flutter = new Drift(0.3, sr);
+      this.drift = new Drift(8, sr);
       this.count = 0;
-      this.level = 0.5;
+      this.roarGain = 0;
+      this.bandGain = 0;
+      this.hissGain = 0;
       this.apply();
     }
     set(p) { Object.assign(this.p, p); this.apply(); }
-    apply() { this.rumble.lowpass(120, 0.7, this.sr); }
+    apply() {
+      this.hiss[0].highpass(2200, 0.7, this.sr);
+      this.hiss[1].highpass(2400, 0.7, this.sr);
+    }
+    // Moving filters and gains are updated every 32 samples, which is smooth enough for wind.
+    update() {
+      const sr = this.sr, p = this.p, depth = p.gust;
+      const g = this.gusts.v, f = this.flutter.v, d = this.drift.v;
+      // Stretch the drifting value so gusts reach clear peaks and lulls.
+      const raw = (1 - depth) * 0.5 + depth * (0.75 * g + 0.25 * f);
+      const swell = Math.min(1, Math.max(0, (raw - 0.15) / 0.7));
+      const level = (0.65 + 0.35 * d) * p.strength;
+      this.roar[0].lowpass(130 + 260 * swell, 0.8, sr);
+      this.roar[1].lowpass(140 + 270 * swell, 0.8, sr);
+      const fc = 250 + 750 * swell, q = 2 + 4 * depth;
+      this.band[0].bandpass(fc, q, sr);
+      this.band[1].bandpass(fc * 1.06, q, sr);
+      this.roarGain = (0.15 + 0.85 * swell) * level;
+      this.bandGain = swell * swell * level;
+      this.hissGain = swell * swell * swell * level;
+    }
     render(L, R, n) {
-      const sr = this.sr, p = this.p;
       for (let i = 0; i < n; i++) {
-        const g = this.gusts.run(), w = this.wobble.run();
+        this.gusts.run();
+        this.flutter.run();
+        this.drift.run();
         if (--this.count <= 0) {
-          // Moving filters are updated every 32 samples, which is smooth enough for wind.
-          const shape = p.gust * g + (1 - p.gust) * 0.5;
-          const fc = 180 + 650 * shape + 120 * w;
-          const q = 0.8 + 1.6 * p.gust;
-          this.bp[0].bandpass(fc, q, sr);
-          this.bp[1].bandpass(fc * 1.08, q, sr);
-          this.level = (0.25 + 0.75 * shape) * p.strength;
+          this.update();
           this.count = 32;
         }
-        const low = this.rumble.run(this.brown.run()) * 1.45;
-        L[i] = (this.bp[0].run(this.pink[0].run()) * 3.9 + low) * this.level;
-        R[i] = (this.bp[1].run(this.pink[1].run()) * 3.9 + low) * this.level;
+        for (let c = 0; c < 2; c++) {
+          const pk = this.pink[c].run();
+          const v = this.roar[c].run(this.brown[c].run()) * this.roarGain * ROAR
+            + this.band[c].run(pk) * this.bandGain * HOWL
+            + this.hiss[c].run(pk) * this.hissGain * HISS;
+          if (c === 0) L[i] = v; else R[i] = v;
+        }
       }
     }
   }

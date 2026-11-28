@@ -10,7 +10,7 @@ const NAMES = { rain: "雨", fire: "焚き火", white: "ホワイトノイズ", 
 // Labels for each generator setting (all settings run 0..1, shown as 0..100).
 const PARAM_LABELS = {
   rain: { density: "雨粒の多さ", wash: "ザーッという音", plink: "「ポチャン」の割合", brightness: "明るさ" },
-  fire: { roar: "ゴーッという音", hiss: "シャーッという音", crackle: "パチパチ", tone: "パチパチの明るさ", pops: "爆ぜる音・割れる音" },
+  fire: { roar: "ゴーッという音", hiss: "シャーッという音", crackle: "パチパチ", tone: "パチパチの明るさ", pops: "爆ぜる音・割れる音", fizz: "チリチリ" },
   white: { tone: "音色（明るい ⇔ やわらかい）" },
   wind: { strength: "強さ", gust: "突風" },
   thunder: { often: "頻度", distance: "遠さ" }
@@ -95,6 +95,22 @@ function buildVoices() {
       title.append(now);
     }
     card.append(title);
+
+    // The campfire's events one at a time, to tell which one sounds off.
+    if (kind === "fire") {
+      const events = document.createElement("div");
+      events.className = "events";
+      for (const [what, label] of [["crackle", "パチパチ1粒"], ["pop", "爆ぜる音"], ["split", "割れる音"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.addEventListener("click", () => {
+          if (engine) engine.audition("fire", what);
+        });
+        events.append(button);
+      }
+      card.append(events);
+    }
 
     const volume = slider(state.volumes[kind], (v) => setVolume(kind, v));
     volumeInputs[kind] = volume;

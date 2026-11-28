@@ -196,14 +196,14 @@
   //   - crackles: bright, broad bursts of noise above about 1 kHz with a soft edge and no
   //     ringing, with some wood under them; frequent and fairly even, now and then in a short
   //     cluster ("tone" sets how bright they are),
-  //   - fizz: many tiny, very quiet bright ticks,
+  //   - fizz: many tiny, very quiet bright ticks ("fizz" sets how many),
   //   - pops: a sharp bright crack over a short low-mid knock, then a trail of sparks,
   //   - splits: a few short, irregular bursts, like a log cracking ("pops" sets how often both come).
   // Filters stay at a low Q so nothing rings like an electronic resonance.
   class Fire {
     constructor(sr) {
       this.sr = sr;
-      this.p = { roar: 0.6, hiss: 0.4, crackle: 0.5, tone: 0.6, pops: 0.35 };
+      this.p = { roar: 0.6, hiss: 0.4, crackle: 0.5, tone: 0.6, pops: 0.35, fizz: 0.5 };
       this.brown = [new Brown(), new Brown()];
       this.roarHp = [new Biquad(), new Biquad()];
       this.roarLp = [new Biquad(), new Biquad()];
@@ -243,7 +243,7 @@
       }
       this.crackleRate = 2 + 10 * Math.pow(this.p.crackle, 1.2); // crackles (or clusters) per second
       this.crackleMean = sr / this.crackleRate;                   // samples between them on average
-      this.fizzRate = 20 + 120 * this.p.crackle;                  // tiny ticks per second
+      this.fizzRate = (20 + 120 * this.p.crackle) * 2 * this.p.fizz; // tiny ticks per second
       this.popRate = 0.02 + 0.45 * this.p.pops * this.p.pops;     // pops per second
       this.splitRate = 0.03 + 0.3 * this.p.pops * this.p.pops;    // splits per second
     }
@@ -278,6 +278,18 @@
     burst(amp) {
       this.grain(amp * CRACKLE, new Biquad().highpass(900 + Math.random() * 1500, 0.6, this.sr), 0.0002, 0.0015 + Math.random() * 0.003, this.splitPan);
     }
+    startSplit() {
+      this.split = 3 + Math.floor(Math.random() * 5);
+      this.splitAmp = 0.5 + 0.5 * Math.random();
+      this.splitPan = 0.2 + Math.random() * 0.6;
+      this.splitWait = 0;
+    }
+    // Plays one event now, so each can be heard on its own in the sound lab.
+    audition(what) {
+      if (what === "crackle") this.crackle(1);
+      else if (what === "pop") this.pop();
+      else if (what === "split") this.startSplit();
+    }
     render(L, R, n) {
       const sr = this.sr, p = this.p, out = this.out, spark = this.sparkOut;
       const fizzChance = this.fizzRate / sr;
@@ -286,12 +298,7 @@
         const flicker = 0.55 + 0.45 * (0.6 * this.flickerFast.run() + 0.4 * this.flickerSlow.run());
         const flutter = 0.6 + 0.4 * this.flutter.run();
         if (Math.random() < popChance) this.pop();
-        if (this.split === 0 && Math.random() < splitChance) {
-          this.split = 3 + Math.floor(Math.random() * 5);
-          this.splitAmp = 0.5 + 0.5 * Math.random();
-          this.splitPan = 0.2 + Math.random() * 0.6;
-          this.splitWait = 0;
-        }
+        if (this.split === 0 && Math.random() < splitChance) this.startSplit();
         if (this.split > 0 && --this.splitWait <= 0) {
           this.burst(this.splitAmp * (0.4 + 0.6 * Math.random()));
           this.split--;
@@ -567,6 +574,12 @@
 
     thunderNow() {
       this.voices.thunder.gen.trigger();
+    }
+
+    // Plays one event of a sound now (the sound lab uses this for the campfire).
+    audition(kind, what) {
+      const gen = this.voices[kind].gen;
+      if (typeof gen.audition === "function") gen.audition(what);
     }
 
     pump() {

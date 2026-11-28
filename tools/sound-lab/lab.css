@@ -108,6 +108,18 @@ output {
   font-weight: 600;
 }
 
+.voice .events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.voice .events button {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
 .voice .row {
   display: grid;
   grid-template-columns: 150px 1fr 36px;

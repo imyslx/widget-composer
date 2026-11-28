@@ -158,7 +158,7 @@
         this.hp[c].highpass(350, 0.7, sr);
         this.lp[c].lowpass(2500 + 7000 * b, 0.7, sr);
       }
-      this.rate = 20 + 480 * this.p.density * this.p.density; // drops per second
+      this.rate = 500 * this.p.density * this.p.density; // drops per second (none at 0)
     }
     spawn() {
       const sr = this.sr, b = this.p.brightness;
@@ -241,11 +241,14 @@
         this.air[c].highpass(10000, 0.7, sr);
         this.sparkLp[c].set(6000 + 12000 * t, sr);
       }
-      this.crackleRate = 2 + 10 * Math.pow(this.p.crackle, 1.2); // crackles (or clusters) per second
-      this.crackleMean = sr / this.crackleRate;                   // samples between them on average
+      // Every rate is zero when its setting is zero, so a setting at 0 turns that part off.
+      this.crackleRate = 14 * Math.pow(this.p.crackle, 1.2);      // crackles (or clusters) per second
+      this.crackleMean = this.crackleRate > 0 ? sr / this.crackleRate : Infinity; // samples between them
+      if (this.crackleRate <= 0) this.nextCrackle = Infinity;
+      else if (!(this.nextCrackle <= this.crackleMean * 2)) this.nextCrackle = Math.round(this.crackleMean * Math.random());
       this.fizzRate = (20 + 120 * this.p.crackle) * 2 * this.p.fizz; // tiny ticks per second
-      this.popRate = 0.02 + 0.45 * this.p.pops * this.p.pops;     // pops per second
-      this.splitRate = 0.03 + 0.3 * this.p.pops * this.p.pops;    // splits per second
+      this.popRate = 0.5 * this.p.pops * this.p.pops;             // pops per second
+      this.splitRate = 0.35 * this.p.pops * this.p.pops;          // splits per second
     }
     grain(amp, filter, attackSeconds, decaySeconds, pan) {
       const sr = this.sr;
@@ -450,7 +453,7 @@
         this.lp1[c].lowpass(fc, 0.7, this.sr);
         this.lp2[c].lowpass(fc * 1.3, 0.7, this.sr);
       }
-      this.rate = (0.5 + 3.5 * this.p.often) / 60; // rolls per second
+      this.rate = 4 * this.p.often / 60; // rolls per second (none at 0)
     }
     // Starts a roll now (the sound lab has a button for this).
     trigger() {

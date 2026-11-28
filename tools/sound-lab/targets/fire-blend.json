@@ -1,0 +1,43 @@
+{
+  "note": "Halfway between e06f806 (warm, woody) and 1a524dc (tuned to the reference recording); the user asked for a balanced mix of the two.",
+  "overall": [
+    -3.8,
+    -0.4,
+    -2.6,
+    -5.2,
+    -6.4,
+    -6.3,
+    -5.4,
+    -8.1,
+    -12.2
+  ],
+  "crackles": [
+    -11,
+    -5.5,
+    -7,
+    -7.7,
+    -6.7,
+    -3.8,
+    -2.3,
+    -3.7,
+    -7.6
+  ],
+  "bed": [
+    -6.2,
+    -0.7,
+    -2.2,
+    -5.7,
+    -8,
+    -9.2,
+    -8.8,
+    -13.9,
+    -18.7
+  ],
+  "crest": 22.3,
+  "levelSpread": 4.7,
+  "cracklesPerSecond": 5.6,
+  "heightMedian": 10.4,
+  "gapMedian": 149,
+  "gap90": 338.5,
+  "clustered": 19
+}

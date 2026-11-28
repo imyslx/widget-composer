@@ -10,7 +10,7 @@ const NAMES = { rain: "雨", fire: "焚き火", white: "ホワイトノイズ", 
 // Labels for each generator setting (all settings run 0..1, shown as 0..100).
 const PARAM_LABELS = {
   rain: { density: "雨粒の多さ", wash: "ザーッという音", plink: "「ポチャン」の割合", brightness: "明るさ" },
-  fire: { roar: "ゴーッという音", hiss: "シャーッという音", crackle: "パチパチ", tone: "パチパチの明るさ", pops: "爆ぜる音・割れる音", fizz: "チリチリ" },
+  fire: { roar: "ゴーッという音", hiss: "シューッ・シャーッという音", crackle: "パチパチ", tone: "パチパチの明るさ", pops: "爆ぜる音・割れる音", fizz: "チリチリ" },
   white: { tone: "音色（明るい ⇔ やわらかい）" },
   wind: { strength: "強さ", gust: "突風" },
   thunder: { often: "頻度", distance: "遠さ" }

@@ -1,6 +1,6 @@
 // Measures a sound's profile (tone by octave, the crackles, how much the level moves) and
 // prints it next to a target profile, so a generator can be tuned toward a reference.
-// Usage: node tools/sound-lab/profile.mjs [kind] [target.json]
+// Usage: node tools/sound-lab/profile.mjs [kind] [target.json]   (--json prints this sound's profile only)
 //   default: fire, tools/sound-lab/targets/fire-reference.json
 import fs from "node:fs";
 import path from "node:path";
@@ -9,10 +9,11 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-const { GENERATORS } = require("../../widgets/ambient-window/scripts/sounds.js");
+// SOUNDS_JS can point at another copy of sounds.js, for comparing versions.
+const { GENERATORS } = require(process.env.SOUNDS_JS || "../../widgets/ambient-window/scripts/sounds.js");
 
 const kind = process.argv[2] || "fire";
-const targetFile = process.argv[3] || path.join(here, "targets", `${kind}-reference.json`);
+const targetFile = (process.argv[3] && !process.argv[3].startsWith("--") ? process.argv[3] : null) || path.join(here, "targets", `${kind}-reference.json`);
 const SR = 48000;
 const SECONDS = 30;
 const OCTAVES = [63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
@@ -129,6 +130,11 @@ gen.render(L, R, n);
 const mono = new Float32Array(n);
 for (let i = 0; i < n; i++) mono[i] = (L[i] + R[i]) / 2;
 const ours = profile(mono);
+if (process.argv.includes("--json")) {
+  // Prints only this sound's profile, to make a target from it.
+  console.log(JSON.stringify(ours));
+  process.exit(0);
+}
 const target = JSON.parse(fs.readFileSync(targetFile, "utf8"));
 
 const row = (label, t, o) => console.log(label.padEnd(26) + String(t).padStart(8) + String(o).padStart(8) + (typeof t === "number" ? String(Math.round((o - t) * 10) / 10).padStart(8) : ""));

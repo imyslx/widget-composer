@@ -3,7 +3,8 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { GENERATORS } = require("../../widgets/ambient-window/scripts/sounds.js");
+// SOUNDS_JS can point at another copy of sounds.js, for comparing versions.
+const { GENERATORS } = require(process.env.SOUNDS_JS || "../../widgets/ambient-window/scripts/sounds.js");
 
 const kind = process.argv[2] || "fire";
 const seconds = Number(process.argv[3]) || 30;

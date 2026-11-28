@@ -3,7 +3,7 @@
   "id": "io.github.imyslx.calendarcard",
   "name": "Calendar Card",
   "description": "Date and weather forecast card for XENEON EDGE",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "preview_icon": "resources/icon.svg",
   "min_app_version": "5.45",
   "min_framework_version": "1.4.0",

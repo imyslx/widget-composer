@@ -2,7 +2,14 @@
 
 const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const DAYS_SHOWN = 7;
+const MAX_DAYS_SHOWN = 7;
+
+// Narrow slots (M and the vertical ones) show 5 days. Keep this query in sync with main.css.
+const narrowSlot = window.matchMedia("(max-aspect-ratio: 2 / 1)");
+
+function daysShown() {
+  return narrowSlot.matches ? 5 : MAX_DAYS_SHOWN;
+}
 
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const PLACE_URL = "https://geocoding-api.open-meteo.com/v1/get";
@@ -110,7 +117,7 @@ function fetchForecast(point, unit) {
     daily: "weather_code,temperature_2m_max,temperature_2m_min",
     timezone: "auto",
     // One extra day in case the place is behind this PC's date.
-    forecast_days: String(DAYS_SHOWN + 1),
+    forecast_days: String(MAX_DAYS_SHOWN + 1),
     temperature_unit: unit
   });
   return fetchJson(FORECAST_URL + "?" + params.toString()).then(function (data) {
@@ -210,7 +217,8 @@ function createDayItem(date, isToday) {
 
 function renderWeek(today) {
   const fragment = document.createDocumentFragment();
-  for (let offset = 0; offset < DAYS_SHOWN; offset++) {
+  const count = daysShown();
+  for (let offset = 0; offset < count; offset++) {
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset, 12, 0, 0);
     fragment.appendChild(createDayItem(date, offset === 0));
   }
@@ -290,3 +298,4 @@ applyBackgroundStyle();
 render();
 applySettings();
 setInterval(renderIfDateChanged, 60 * 1000);
+narrowSlot.addEventListener("change", render);

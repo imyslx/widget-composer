@@ -103,6 +103,7 @@ body {
   padding: calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * 14);
   border: 1px solid var(--card-border);
   border-radius: calc(var(--u) * 18);
+  position: relative;
   background: var(--card-bg);
   box-shadow: var(--card-shadow);
   -webkit-backdrop-filter: var(--card-filter);
@@ -232,9 +233,12 @@ body {
  * a column is 80 of them. The row reaches 4 px past the divider on each side. If a column
  * ever gets less than 68 design px, the row is scaled down to keep room between the days.
  *
- * Narrow slots (M and the vertical ones) follow docs/design/calendar-card-m-goal.svg, where
- * the row is 301 px wide and lines up with the divider; --u becomes 1/301 of the row.
+ * Narrow slots (M and the vertical ones) show 5 days (see main.js) and put the divider at
+ * the middle of the card. The days follow docs/design/calendar-card-m-goal.svg, where a
+ * column is 43 px wide and a day with the gap above it is 97 px tall. --u is the larger
+ * size that still fits both the column width and the lower half of the card.
  * The row is the card content: 100vw - 48 design px of padding (16vmin) - 2 px of border.
+ * The lower half is 50vh - 14 design px of bottom padding - 1 px of border.
  */
 .week {
   --u: min(calc(1vmin / 3), calc((100vw - 40vmin / 3) / (7 * 68)));
@@ -264,8 +268,15 @@ body {
 }
 
 @media (max-aspect-ratio: 2 / 1) {
+  .bottom {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--u) * 24);
+    right: calc(var(--u) * 24);
+  }
+
   .week {
-    --u: calc((100vw - 16vmin - 2px) / 301);
+    --u: min(calc((100vw - 16vmin - 2px) / (5 * 43)), calc((50vh - 14vmin / 3 - 1px) / 97));
     --row-gap: 9;
     --row-inset: 0;
     --day-h: 88;

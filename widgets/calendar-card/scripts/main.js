@@ -70,8 +70,7 @@ function applyBackgroundStyle() {
   document.documentElement.dataset.bg = style;
   if (query.has("backdrop")) {
     document.documentElement.dataset.backdrop = "";
-  }
-}
+  }}
 
 function hasLocation(locationId) {
   return locationId !== "" && locationId !== "0";

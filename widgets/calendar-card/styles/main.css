@@ -199,6 +199,26 @@ body {
   white-space: nowrap;
 }
 
+/* The weather block is centered on the big date number (design y 45 to 113),
+   so its top and bottom stay close to the number's. */
+.now-weather {
+  margin-top: calc(var(--u) * 23);
+}
+
+.now-icon {
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 28);
+}
+
+.now-temp {
+  margin-top: calc(var(--u) * -2);
+  font-size: calc(var(--u) * 34);
+}
+
+.now-range {
+  margin-top: calc(var(--u) * 3);
+}
+
 /* ---- Bottom: next 7 days ---- */
 
 .bottom {

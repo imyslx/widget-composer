@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tr('Ambient Window')</title>
+  <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <meta name="x-icue-property" content="showClock" data-label="tr('Show Clock')" data-type="switch" data-default="true" />
+  <meta name="x-icue-property" content="timeFormat" data-label="tr('Time Format')" data-type="tab-buttons" data-values="[{'key':'24h','value':tr('24h')},{'key':'12h','value':tr('12h')}]" data-default="iCUE.default24HourFormat()" />
+  <script id="x-icue-groups" type="application/json">
+  [
+    { "title": "tr('Clock')", "properties": ["showClock", "timeFormat"] }
+  ]
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+
+  <div class="info">
+    <div class="label">AMBIENT WINDOW</div>
+    <div id="clockBlock">
+      <div class="clock" id="clock"></div>
+      <div class="date" id="date"></div>
+    </div>
+    <div class="hint" id="hint">TAP ANYWHERE FOR SOUND</div>
+  </div>
+
+  <aside class="scene-card">
+    <div class="scene-name">FOREST CAMP</div>
+    <div class="scene-sounds" id="sceneSounds"></div>
+  </aside>
+
+  <button class="mixer-button" id="mixerButton" type="button" aria-label="Mixer">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 4v16M12 4v16M18 4v16" />
+      <circle cx="6" cy="14" r="2.2" />
+      <circle cx="12" cy="8" r="2.2" />
+      <circle cx="18" cy="12" r="2.2" />
+    </svg>
+  </button>
+
+  <section class="mixer" id="mixer" hidden="hidden">
+    <div class="mixer-head">
+      <span class="mixer-title">MIXER</span>
+      <button class="chip" id="mute" type="button">MUTE</button>
+      <button class="chip" id="close" type="button">CLOSE</button>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div class="channels" id="channels"></div>
+  </section>
+
+  <script src="scripts/sounds.js"></script>
+  <script src="scripts/presets.js"></script>
+  <script src="scripts/scene.js"></script>
+  <script src="scripts/app.js"></script>
+</body>
+</html>

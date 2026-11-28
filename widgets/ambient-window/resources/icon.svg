@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Ambient Window">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#14262b"/>
+      <stop offset="1" stop-color="#0b1416"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop stop-color="#ffe2a0"/>
+      <stop offset=".55" stop-color="#f0a04b"/>
+      <stop offset="1" stop-color="#e07a35"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#sky)" stroke="#647d8a" stroke-opacity=".5" stroke-width="2"/>
+  <path d="M16 96 L28 58 L40 96Z M84 96 L98 50 L112 96Z" fill="#163a33"/>
+  <path d="M64 98 C50 90 52 72 60 60 C60 72 66 74 66 66 C72 76 78 88 64 98Z" fill="url(#flame)"/>
+  <path d="M46 102 L82 94 M46 94 L82 102" stroke="#5a3a2a" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="74" cy="44" r="1.8" fill="#f2b866"/>
+  <circle cx="60" cy="36" r="1.4" fill="#f2b866" fill-opacity=".7"/>
+</svg>

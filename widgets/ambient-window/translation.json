@@ -1,0 +1,22 @@
+{
+  "en": {
+    "translation": {
+      "Ambient Window": "Ambient Window",
+      "Clock": "Clock",
+      "Show Clock": "Show Clock",
+      "Time Format": "Time Format",
+      "12h": "12h",
+      "24h": "24h"
+    }
+  },
+  "ja": {
+    "translation": {
+      "Ambient Window": "Ambient Window",
+      "Clock": "時計",
+      "Show Clock": "時計を表示",
+      "Time Format": "時刻の表示",
+      "12h": "12時間制",
+      "24h": "24時間制"
+    }
+  }
+}

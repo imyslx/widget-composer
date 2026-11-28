@@ -1,0 +1,18 @@
+# 公開しないもの（Corsair 標準や Marketplace のウィジェットの展開物・自分の画像や動画など）
+local/
+
+# ビルドの出力（.icuewidget のパッケージ）
+dist/
+*.icuewidget
+
+# Node
+node_modules/
+
+# 秘密情報
+.env
+.env.*
+
+# OS / エディタ
+Thumbs.db
+desktop.ini
+.DS_Store

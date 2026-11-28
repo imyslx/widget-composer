@@ -1,0 +1,16 @@
+{
+  "author": "imyslx",
+  "id": "io.github.imyslx.calendarcard",
+  "name": "Calendar Card",
+  "description": "Date and weather forecast card for XENEON EDGE",
+  "version": "0.1.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.45",
+  "min_framework_version": "1.4.0",
+  "os": [
+    { "platform": "windows" }
+  ],
+  "supported_devices": [
+    { "type": "dashboard_lcd", "features": ["sensor-screen"] }
+  ]
+}

@@ -1,0 +1,69 @@
+:root {
+  --card-bg-start: #263b46;
+  --card-bg-end: #111d27;
+  --card-border: rgba(100, 125, 138, 0.5);
+  --text-strong: #f5f8fc;
+  --text-main: #e3edf5;
+  --text-sub: #aabecb;
+  --text-label: #98aebd;
+
+  /* Sizes scale with the short edge of the slot. */
+  --u: 1vmin;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  color: var(--text-main);
+}
+
+.card {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 7) calc(var(--u) * 7.5);
+  border: 1px solid var(--card-border);
+  border-radius: calc(var(--u) * 6);
+  background: linear-gradient(135deg, var(--card-bg-start), var(--card-bg-end));
+}
+
+.label {
+  font-size: calc(var(--u) * 3.4);
+  letter-spacing: 0.3em;
+  color: var(--text-label);
+}
+
+.today {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 5);
+  margin-top: calc(var(--u) * 2);
+}
+
+.day-number {
+  font-size: calc(var(--u) * 31);
+  font-weight: 200;
+  line-height: 1;
+  color: var(--text-strong);
+}
+
+.weekday {
+  font-size: calc(var(--u) * 8.3);
+  font-weight: 300;
+  letter-spacing: 0.16em;
+}
+
+.month-year {
+  margin-top: calc(var(--u) * 1.5);
+  font-size: calc(var(--u) * 5);
+  letter-spacing: 0.13em;
+  color: var(--text-sub);
+}

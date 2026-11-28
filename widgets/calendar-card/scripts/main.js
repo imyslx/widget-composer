@@ -275,11 +275,17 @@ function onIcueInitialized() {
   applySettings();
 }
 
-// iCUE reads this global. Assign via window so strict mode does not throw outside iCUE.
-window.icueEvents = {
+// iCUE provides an `icueEvents` binding that is not a window property, so assign to the
+// name itself. Outside iCUE the name does not exist and strict mode throws; fall back to window.
+const icueHandlers = {
   onICUEInitialized: onIcueInitialized,
   onDataUpdated: onIcueDataUpdated
 };
+try {
+  icueEvents = icueHandlers;
+} catch (error) {
+  window.icueEvents = icueHandlers;
+}
 
 applyBackgroundStyle();
 render();

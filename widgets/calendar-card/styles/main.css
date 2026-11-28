@@ -24,8 +24,8 @@
  * Background styles (the "Background Style" setting).
  * Glass values follow the comparison sheet: Balanced uses its sample CSS as is,
  * Light is clearer and softer, Rich adds blur, edge, reflection and its own glow.
- * The blur only affects what is drawn inside this page; whether iCUE shows its own
- * background blurred behind the widget has to be checked on the device.
+ * The blur only affects what is drawn inside this page. On the device the iCUE background
+ * shows through the card but is not blurred (checked on iCUE 5.54).
  */
 :root,
 :root[data-bg="opaque"] {

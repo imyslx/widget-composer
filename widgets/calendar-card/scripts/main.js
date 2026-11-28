@@ -17,7 +17,11 @@ const NOW_ICON_STROKE = 1.15; // drawn 1.75x larger, so the line is 2 px like th
 //   ?date=2026-12-31        show another date
 //   ?lat=35.69&lon=139.69   use this point instead of the Location setting
 //   ?unit=fahrenheit        use this unit instead of the Temperature Units setting
+//   ?bg=balanced            use this background style instead of the Background Style setting
+//   ?backdrop=1             draw a sample backdrop behind the card to check the glass styles
 const query = new URLSearchParams(window.location.search);
+
+const BACKGROUND_STYLES = ["opaque", "balanced", "rich", "light"];
 
 let renderedDateKey = "";
 let settings = { locationId: "", unit: "" };
@@ -58,6 +62,15 @@ function readSettings() {
     locationId: locationId,
     unit: unitSetting === "fahrenheit" ? "fahrenheit" : "celsius"
   };
+}
+
+function applyBackgroundStyle() {
+  const setting = query.get("bg") || (typeof backgroundStyle !== "undefined" ? backgroundStyle : "");
+  const style = BACKGROUND_STYLES.includes(setting) ? setting : "opaque";
+  document.documentElement.dataset.bg = style;
+  if (query.has("backdrop")) {
+    document.documentElement.dataset.backdrop = "";
+  }
 }
 
 function hasLocation(locationId) {
@@ -252,10 +265,12 @@ function renderIfDateChanged() {
 }
 
 function onIcueDataUpdated() {
+  applyBackgroundStyle();
   applySettings();
 }
 
 function onIcueInitialized() {
+  applyBackgroundStyle();
   render();
   applySettings();
 }
@@ -266,6 +281,7 @@ window.icueEvents = {
   onDataUpdated: onIcueDataUpdated
 };
 
+applyBackgroundStyle();
 render();
 applySettings();
 setInterval(renderIfDateChanged, 60 * 1000);

@@ -6,7 +6,13 @@
       "Location": "Location",
       "Search city": "Search city",
       "Temperature Units": "Temperature Units",
-      "Weather data by Open-Meteo.com": "Weather data by Open-Meteo.com"
+      "Weather data by Open-Meteo.com": "Weather data by Open-Meteo.com",
+      "Widget Personalization": "Widget Personalization",
+      "Background Style": "Background Style",
+      "Opaque": "Opaque",
+      "Balanced": "Balanced",
+      "Rich": "Rich",
+      "Light": "Light"
     }
   },
   "ja": {
@@ -16,7 +22,13 @@
       "Location": "場所",
       "Search city": "都市を検索",
       "Temperature Units": "温度の単位",
-      "Weather data by Open-Meteo.com": "天気データ：Open-Meteo.com"
+      "Weather data by Open-Meteo.com": "天気データ：Open-Meteo.com",
+      "Widget Personalization": "ウィジェットのカスタマイズ",
+      "Background Style": "背景のスタイル",
+      "Opaque": "不透明",
+      "Balanced": "バランス",
+      "Rich": "リッチ",
+      "Light": "ライト"
     }
   }
 }

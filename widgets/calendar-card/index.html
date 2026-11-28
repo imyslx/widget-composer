@@ -8,12 +8,17 @@
   <link rel="stylesheet" href="styles/main.css" />
   <meta name="x-icue-property" content="weatherLocation" data-label="tr('Location')" data-type="search-combobox" data-values="LocationSearch.search" data-default="LocationSearch.getDefault" data-placeholder="tr('Search city')" />
   <meta name="x-icue-property" content="temperatureUnit" data-label="tr('Temperature Units')" data-type="tab-buttons" data-values="[{'key':'celsius','value':'&#176;C'},{'key':'fahrenheit','value':'&#176;F'}]" data-default="iCUE.defaultTemperatureUnit() === '&#176;F' ? 'fahrenheit' : 'celsius'" />
+  <meta name="x-icue-property" content="backgroundStyle" data-label="tr('Background Style')" data-type="tab-buttons" data-values="[{'key':'opaque','value':tr('Opaque')},{'key':'balanced','value':tr('Balanced')},{'key':'rich','value':tr('Rich')},{'key':'light','value':tr('Light')}]" data-default="'opaque'" />
   <script id="x-icue-groups" type="application/json">
   [
     {
       "title": "tr('Weather')",
       "properties": ["weatherLocation", "temperatureUnit"],
       "info": "tr('Weather data by Open-Meteo.com')"
+    },
+    {
+      "title": "tr('Widget Personalization')",
+      "properties": ["backgroundStyle"]
     }
   ]
   </script>

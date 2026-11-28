@@ -5,11 +5,12 @@
 (function () {
   const SUN = "#efce91";
   const CLOUD_STROKE = "#b3c7d4";
-  const CLOUD_FILL = "#263b46";
   const RAIN = "#80badb";
   const SNOW = "#d6e4ee";
 
   const CLOUD = "M-12 3 Q-18 -5 -8 -8 Q-5 -17 5 -9 Q17 -9 15 2 Q15 6 8 6 H-8 Q-12 6 -12 3Z";
+
+  let maskCount = 0;
 
   function n(value) {
     return Number(value.toFixed(3));
@@ -26,14 +27,22 @@
     return '<g stroke="' + SUN + '"><circle r="7"/>' + rays + "</g>";
   }
 
+  // The fill comes from CSS (.cloud-body) so it can follow the background style.
   function cloud() {
-    return '<path d="' + CLOUD + '" fill="' + CLOUD_FILL + '" stroke="' + CLOUD_STROKE + '"/>';
+    return '<path class="cloud-body" d="' + CLOUD + '" stroke="' + CLOUD_STROKE + '"/>';
   }
 
   const BODIES = {
     clear: sun,
+    // The sun is cut out by the cloud shape, so it does not show through a see-through cloud.
     partly: function () {
-      return '<circle cx="-7" cy="-6" r="8" stroke="' + SUN + '"/>' + cloud();
+      const id = "cloud-cut-" + (++maskCount);
+      return '<mask id="' + id + '" maskUnits="userSpaceOnUse" x="-16" y="-16" width="32" height="32">'
+        + '<rect x="-16" y="-16" width="32" height="32" fill="#fff"/>'
+        + '<path d="' + CLOUD + '" fill="#000" stroke="#000" stroke-width="2"/>'
+        + "</mask>"
+        + '<circle cx="-7" cy="-6" r="8" stroke="' + SUN + '" mask="url(#' + id + ')"/>'
+        + cloud();
     },
     cloudy: cloud,
     fog: function () {

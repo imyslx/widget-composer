@@ -195,6 +195,15 @@ body {
   pointer-events: none;
 }
 
+/* "Scene Card Position": bottom left, in line with the clock's left edge and the mixer
+   button's bottom. */
+:root[data-card="bottom-left"] .scene-card {
+  top: auto;
+  right: auto;
+  left: calc(var(--u) * 35);
+  bottom: calc(var(--u) * 22);
+}
+
 /* The mixer takes the card's place while it is open. */
 .mixing .scene-card {
   opacity: 0;

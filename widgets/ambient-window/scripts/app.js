@@ -28,8 +28,8 @@ const PRESETS = [
 
 const MIXER_IDLE_MS = 12000;
 
-// For checking in a browser: ?style=, ?palette=, the slider names (0..100), ?backdrop=1 (something
-// behind the glass) and ?mixer=1.
+// For checking in a browser: ?style=, ?card=, ?palette=, the slider names (0..100), ?backdrop=1
+// (something behind the glass) and ?mixer=1.
 const query = new URLSearchParams(location.search);
 
 const $ = (id) => document.getElementById(id);
@@ -71,6 +71,7 @@ function settings() {
     showWeekday: flag("showWeekday"),
     format12: read("timeFormat") === "12h",
     style: style === "illustration" || style === "none" ? style : "glow",
+    card: (query.get("card") || read("sceneCardPosition")) === "bottom-left" ? "bottom-left" : "top-right",
     background: query.has("backgroundOpacity") || read("backgroundOpacity") !== undefined ? percent("backgroundOpacity") : 0.7,
     glow: {
       palette: query.get("palette") || read("glowPalette") || "scene",
@@ -320,6 +321,7 @@ function applyLook() {
   const s = settings();
   const html = document.documentElement;
   html.dataset.style = s.style;
+  html.dataset.card = s.card;
   html.style.setProperty("--smoke", String(s.background));
   html.toggleAttribute("data-opaque", s.background >= 1);
   if (s.style !== sceneStyle) {

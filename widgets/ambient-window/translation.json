@@ -26,7 +26,10 @@
       "Sound Response": "Sound Response",
       "No Background": "No Background",
       "Show Date": "Show Date",
-      "Show Weekday": "Show Weekday"
+      "Show Weekday": "Show Weekday",
+      "Scene Card Position": "Scene Card Position",
+      "Top Right": "Top Right",
+      "Bottom Left": "Bottom Left"
     }
   },
   "ja": {
@@ -56,7 +59,10 @@
       "Sound Response": "音との連動",
       "No Background": "背景なし",
       "Show Date": "月日を表示",
-      "Show Weekday": "曜日を表示"
+      "Show Weekday": "曜日を表示",
+      "Scene Card Position": "シーン名の位置",
+      "Top Right": "右上",
+      "Bottom Left": "左下"
     }
   }
 }

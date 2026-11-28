@@ -7,6 +7,7 @@
   <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles/main.css" />
   <meta name="x-icue-property" content="artStyle" data-label="tr('Art Style')" data-type="combobox" data-values="[{'key':'glow','value':tr('Ambient Glow')},{'key':'illustration','value':tr('Illustration')},{'key':'none','value':tr('No Background')}]" data-default="'glow'" />
+  <meta name="x-icue-property" content="sceneCardPosition" data-label="tr('Scene Card Position')" data-type="tab-buttons" data-values="[{'key':'top-right','value':tr('Top Right')},{'key':'bottom-left','value':tr('Bottom Left')}]" data-default="'top-right'" />
   <meta name="x-icue-property" content="glowPalette" data-label="tr('Color Palette')" data-type="combobox" data-values="[{'key':'scene','value':tr('Match Scene')},{'key':'amber','value':tr('Amber and Gold')},{'key':'blue','value':tr('Blue and Cyan')},{'key':'champagne','value':tr('Champagne Gold')},{'key':'teal','value':tr('Teal and Navy')},{'key':'indigo','value':tr('Indigo and Violet')}]" data-default="'scene'" />
   <meta name="x-icue-property" content="backgroundOpacity" data-label="tr('Background Opacity')" data-type="slider" data-default="70" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
   <meta name="x-icue-property" content="glowIntensity" data-label="tr('Glow Intensity')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
@@ -20,7 +21,7 @@
   <meta name="x-icue-property" content="timeFormat" data-label="tr('Time Format')" data-type="tab-buttons" data-values="[{'key':'24h','value':tr('24h')},{'key':'12h','value':tr('12h')}]" data-default="iCUE.default24HourFormat()" />
   <script id="x-icue-groups" type="application/json">
   [
-    { "title": "tr('Scene')", "properties": ["artStyle"] },
+    { "title": "tr('Scene')", "properties": ["artStyle", "sceneCardPosition"] },
     { "title": "tr('Ambient Glow')", "properties": ["glowPalette", "backgroundOpacity", "glowIntensity", "flowSpeed", "glowSpread", "particleDensity", "soundLink"] },
     { "title": "tr('Clock')", "properties": ["showClock", "timeFormat", "showDate", "showWeekday"] }
   ]

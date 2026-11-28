@@ -3,7 +3,7 @@
   "id": "io.github.imyslx.ambientwindow",
   "name": "Ambient Window",
   "description": "A small window on your desk: a campfire in a night forest, with ambient sounds you can mix",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "preview_icon": "resources/icon.svg",
   "min_app_version": "5.45",
   "min_framework_version": "1.4.0",

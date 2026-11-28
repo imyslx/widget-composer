@@ -35,6 +35,7 @@
     constructor(canvas) {
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d");
+      this.makeGradients();
       this.bg = document.createElement("canvas");
       this.embers = [];
       this.emberDebt = 0;
@@ -68,6 +69,7 @@
       this.ground = h - 28 * this.s;            // where the fire stands
       this.fireX = w * 0.54;
       this.drawBackground();
+      this.buildSprites();
     }
 
     // ---- the background, drawn once per size ----
@@ -165,52 +167,105 @@
       }
     }
 
+    // ---- things drawn once and reused every frame ----
+    // iCUE runs the drawing (GPU) inside its own process. Creating new gradients every frame
+    // piled up there and brought iCUE down, so every gradient is made once: the glows are drawn
+    // into small canvases (sprites) and the flame gradients are made in a unit space and placed
+    // with a transform. Each frame only changes positions, sizes and globalAlpha.
+
+    makeGradients() {
+      const ctx = this.ctx;
+      // A flame in unit space: the base at y = 0, the tip at y = -1.
+      this.flameGradient = ctx.createLinearGradient(0, 0, 0, -1);
+      this.flameGradient.addColorStop(0, "rgba(250, 170, 80, 0.55)");
+      this.flameGradient.addColorStop(0.4, "rgba(235, 120, 50, 0.5)");
+      this.flameGradient.addColorStop(0.8, "rgba(210, 80, 35, 0.22)");
+      this.flameGradient.addColorStop(1, "rgba(200, 70, 30, 0)");
+      this.coreGradient = ctx.createLinearGradient(0, 0, 0, -1);
+      this.coreGradient.addColorStop(0, "rgba(255, 244, 205, 0.7)");
+      this.coreGradient.addColorStop(0.55, "rgba(255, 214, 140, 0.45)");
+      this.coreGradient.addColorStop(1, "rgba(255, 190, 110, 0)");
+    }
+
+    sprite(size, draw) {
+      const c = document.createElement("canvas");
+      c.width = c.height = Math.max(2, Math.round(size));
+      draw(c.getContext("2d"), c.width);
+      return c;
+    }
+
+    buildSprites() {
+      const s = this.s, dpr = this.dpr;
+      // the firelight on the trees: a soft warm circle
+      this.litSprite = this.sprite(660 * s * dpr, (x, n) => {
+        const c = n / 2, g = x.createRadialGradient(c, c, n * 0.015, c, c, c);
+        g.addColorStop(0, "rgba(255, 150, 70, 0.22)");
+        g.addColorStop(0.45, "rgba(230, 110, 50, 0.08)");
+        g.addColorStop(1, "rgba(230, 110, 50, 0)");
+        x.fillStyle = g;
+        x.fillRect(0, 0, n, n);
+      });
+      // the pool of light on the ground (drawn squashed into an ellipse)
+      this.poolSprite = this.sprite(300 * s * dpr, (x, n) => {
+        const c = n / 2, g = x.createRadialGradient(c, c, n * 0.013, c, c, c);
+        g.addColorStop(0, "rgba(255, 170, 90, 0.35)");
+        g.addColorStop(1, "rgba(255, 140, 60, 0)");
+        x.fillStyle = g;
+        x.fillRect(0, 0, n, n);
+      });
+      // an ember: a bright dot with a faint glow, in two warm colours
+      this.emberSprites = ["255, 190, 80", "255, 135, 50"].map((rgb) => this.sprite(32, (x, n) => {
+        const c = n / 2, g = x.createRadialGradient(c, c, 0, c, c, c);
+        g.addColorStop(0, `rgba(${rgb}, 0.95)`);
+        g.addColorStop(0.22, `rgba(${rgb}, 0.8)`);
+        g.addColorStop(0.32, `rgba(${rgb}, 0.12)`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        x.fillStyle = g;
+        x.fillRect(0, 0, n, n);
+      }));
+    }
+
     // ---- each frame ----
 
     frame(dt) {
       this.time += dt;
-      const ctx = this.ctx, s = this.s;
+      const ctx = this.ctx, s = this.s, dpr = this.dpr;
       const glow = 0.75 + 0.25 * this.glow.step(dt);
       const flicker = 0.85 + 0.15 * this.flickerFast.step(dt);
       const light = glow * flicker;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = 1;
       ctx.drawImage(this.bg, 0, 0);
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // firelight on the trees and the ground
       ctx.globalCompositeOperation = "lighter";
-      const lit = ctx.createRadialGradient(this.fireX, this.ground - 50 * s, 10 * s, this.fireX, this.ground - 50 * s, 330 * s);
-      lit.addColorStop(0, `rgba(255, 150, 70, ${0.22 * light})`);
-      lit.addColorStop(0.45, `rgba(230, 110, 50, ${0.08 * light})`);
-      lit.addColorStop(1, "rgba(230, 110, 50, 0)");
-      ctx.fillStyle = lit;
-      ctx.fillRect(0, 0, this.w, this.h);
-      const pool = ctx.createRadialGradient(this.fireX, this.ground, 4 * s, this.fireX, this.ground, 150 * s);
-      pool.addColorStop(0, `rgba(255, 170, 90, ${0.35 * light})`);
-      pool.addColorStop(1, "rgba(255, 140, 60, 0)");
-      ctx.fillStyle = pool;
-      ctx.beginPath();
-      ctx.ellipse(this.fireX, this.ground + 4 * s, 170 * s, 30 * s, 0, 0, TAU);
-      ctx.fill();
+      ctx.globalAlpha = light;
+      const lr = 330 * s;
+      ctx.drawImage(this.litSprite, this.fireX - lr, this.ground - 50 * s - lr, lr * 2, lr * 2);
+      ctx.drawImage(this.poolSprite, this.fireX - 170 * s, this.ground + 4 * s - 30 * s, 340 * s, 60 * s);
+      ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
 
       this.drawFlames(ctx, dt, light);
       this.drawEmbers(ctx, dt);
     }
 
-    flamePath(ctx, x, base, w, h, sway) {
+    // A flame shape in unit space (height 1, base at y = 0), w and sway relative to the height.
+    flamePath(ctx, w, sway) {
       ctx.beginPath();
-      ctx.moveTo(x - w / 2, base);
-      ctx.bezierCurveTo(x - w / 2, base - h * 0.42, x + sway * 0.5 - w * 0.16, base - h * 0.72, x + sway, base - h);
-      ctx.bezierCurveTo(x + sway * 0.5 + w * 0.16, base - h * 0.72, x + w / 2, base - h * 0.42, x + w / 2, base);
-      ctx.quadraticCurveTo(x, base + w * 0.12, x - w / 2, base);
+      ctx.moveTo(-w / 2, 0);
+      ctx.bezierCurveTo(-w / 2, -0.42, sway * 0.5 - w * 0.16, -0.72, sway, -1);
+      ctx.bezierCurveTo(sway * 0.5 + w * 0.16, -0.72, w / 2, -0.42, w / 2, 0);
+      ctx.quadraticCurveTo(0, w * 0.12, -w / 2, 0);
       ctx.closePath();
     }
 
     drawFlames(ctx, dt, light) {
-      const s = this.s, base = this.ground - 12 * s, t = this.time;
+      const s = this.s, dpr = this.dpr, base = this.ground - 12 * s, t = this.time;
       ctx.globalCompositeOperation = "lighter";
+      ctx.fillStyle = this.flameGradient;
       for (const tg of this.tongues) {
         const wv = tg.wander.step(dt);
         const lift = 0.72 + 0.16 * Math.sin(TAU * 1.3 * tg.speed * t + tg.phase) + 0.08 * Math.sin(TAU * 3.1 * tg.speed * t + tg.phase * 2) + 0.18 * wv;
@@ -218,14 +273,8 @@
         const sway = (9 * Math.sin(TAU * 0.7 * tg.speed * t + tg.phase) + 5 * Math.sin(TAU * 2.3 * tg.speed * t + tg.phase * 3)) * s;
         const x = this.fireX + tg.x * s;
         const w = tg.w * s * (0.92 + 0.08 * Math.sin(TAU * 1.7 * t + tg.phase));
-
-        const outer = ctx.createLinearGradient(0, base, 0, base - h);
-        outer.addColorStop(0, "rgba(250, 170, 80, 0.55)");
-        outer.addColorStop(0.4, "rgba(235, 120, 50, 0.5)");
-        outer.addColorStop(0.8, "rgba(210, 80, 35, 0.22)");
-        outer.addColorStop(1, "rgba(200, 70, 30, 0)");
-        ctx.fillStyle = outer;
-        this.flamePath(ctx, x, base, w, h, sway);
+        ctx.setTransform(dpr * h, 0, 0, dpr * h, dpr * x, dpr * base);
+        this.flamePath(ctx, w / h, sway / h);
         ctx.fill();
         tg.lastSway = sway;
         tg.lastH = h;
@@ -233,13 +282,11 @@
       // the bright core near the logs
       const main = this.tongues[0];
       const ch = main.lastH * 0.5, cw = main.w * s * 0.62;
-      const core = ctx.createLinearGradient(0, base, 0, base - ch);
-      core.addColorStop(0, "rgba(255, 244, 205, 0.7)");
-      core.addColorStop(0.55, "rgba(255, 214, 140, 0.45)");
-      core.addColorStop(1, "rgba(255, 190, 110, 0)");
-      ctx.fillStyle = core;
-      this.flamePath(ctx, this.fireX + main.lastSway * 0.15, base, cw, ch, main.lastSway * 0.4);
+      ctx.fillStyle = this.coreGradient;
+      ctx.setTransform(dpr * ch, 0, 0, dpr * ch, dpr * (this.fireX + main.lastSway * 0.15), dpr * base);
+      this.flamePath(ctx, cw / ch, (main.lastSway * 0.4) / ch);
       ctx.fill();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
     }
 
@@ -249,6 +296,7 @@
       this.emberDebt += dt * 10;
       while (this.emberDebt >= 1) {
         this.emberDebt -= 1;
+        if (this.embers.length >= 120) continue;
         this.embers.push({
           x: this.fireX + (Math.random() - 0.5) * 80 * s,
           y: this.ground - (40 + Math.random() * 90) * s,
@@ -260,7 +308,7 @@
           age: 0,
           life: 2.2 + Math.random() * 3.2,
           r: (0.45 + Math.random() * 0.8) * s,
-          hue: Math.random()
+          sprite: this.emberSprites[Math.random() < 0.5 ? 0 : 1]
         });
       }
       ctx.globalCompositeOperation = "lighter";
@@ -274,17 +322,11 @@
         const x = e.x + Math.sin(TAU * e.freq * e.age + e.phase) * e.sway;
         const fade = Math.min(1, e.age / 0.25) * (1 - e.age / e.life);
         const twinkle = 0.65 + 0.35 * Math.sin(TAU * 5 * e.age + e.phase);
-        const a = fade * twinkle;
-        const r = 255, g = Math.round(130 + 60 * e.hue), b = Math.round(50 + 30 * e.hue);
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.07 * a})`;
-        ctx.beginPath();
-        ctx.arc(x, e.y, e.r * 2.2, 0, TAU);
-        ctx.fill();
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${0.9 * a})`;
-        ctx.beginPath();
-        ctx.arc(x, e.y, e.r, 0, TAU);
-        ctx.fill();
+        ctx.globalAlpha = fade * twinkle;
+        const size = e.r * 4.4;
+        ctx.drawImage(e.sprite, x - size / 2, e.y - size / 2, size, size);
       }
+      ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     }
   }

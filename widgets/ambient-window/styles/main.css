@@ -7,7 +7,8 @@
   --text: #f1e9dc;
   --text-sub: #c9bba6;
   --line: rgba(255, 244, 228, 0.16);
-  --glass: rgba(12, 20, 22, 0.5);
+  /* No backdrop blur over the moving scene: blurring every frame is heavy for iCUE's drawing. */
+  --glass: rgba(12, 20, 22, 0.62);
   --accent: #efb56a;
 }
 
@@ -108,8 +109,6 @@ body {
   border: 1px solid var(--line);
   border-radius: calc(var(--u) * 12);
   background: var(--glass);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   text-align: center;
   line-height: 1;
   pointer-events: none;
@@ -149,8 +148,6 @@ body {
   border: 1px solid var(--line);
   border-radius: 50%;
   background: var(--glass);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
   color: var(--text);
   cursor: pointer;
 }

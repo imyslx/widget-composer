@@ -574,6 +574,10 @@
 
   const BLOCK = 0.25; // seconds per block
   const AHEAD = 0.75; // seconds queued ahead of the playhead
+  // Blocks per sound, reused round robin. At most four are queued or playing at once (AHEAD /
+  // BLOCK + the one playing), so six never reuse one still in use. Reusing buffers and
+  // disconnecting finished sources keeps iCUE's audio from piling up nodes and memory.
+  const POOL = 6;
 
   class Engine {
     constructor(actx) {
@@ -596,7 +600,7 @@
         const gain = actx.createGain();
         gain.gain.value = 0;
         gain.connect(this.master);
-        this.voices[kind] = { kind, gen: new GENERATORS[kind](this.sr), gain, volume: 0, until: 0 };
+        this.voices[kind] = { kind, gen: new GENERATORS[kind](this.sr), gain, volume: 0, until: 0, pool: [], next: 0 };
       }
       this.timer = null;
       this.renderMs = 0; // average time to render one block of every playing sound
@@ -666,10 +670,13 @@
         }
         if (v.until < now) v.until = now + 0.05;
         while (v.until < now + AHEAD) {
-          const buffer = this.actx.createBuffer(2, n, this.sr);
+          if (v.pool.length < POOL) v.pool.push(this.actx.createBuffer(2, n, this.sr));
+          const buffer = v.pool[v.next];
+          v.next = (v.next + 1) % POOL;
           v.gen.render(buffer.getChannelData(0), buffer.getChannelData(1), n);
           const source = this.actx.createBufferSource();
           source.buffer = buffer;
+          source.onended = () => source.disconnect();
           source.connect(v.gain);
           source.start(v.until);
           v.until += n / this.sr;

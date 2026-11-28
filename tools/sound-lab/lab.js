@@ -16,8 +16,10 @@ const PARAM_LABELS = {
   thunder: { often: "頻度", distance: "遠さ" }
 };
 
-// The presets from the project memo (first ideas, to be tuned by ear).
+// The widget's initial mix (presets.js) sets every slider. The others are the presets from the
+// project memo (first ideas, to be tuned by ear) and set only the volumes.
 const PRESETS = [
+  { name: "初期ミックス", mix: window.AmbientPresets.INITIAL_MIX },
   { name: "森のキャンプ", volumes: { rain: 0, fire: 70, white: 0, wind: 20, thunder: 0 } },
   { name: "雨の日のタープ", volumes: { rain: 60, fire: 40, white: 0, wind: 10, thunder: 5 } },
   { name: "雨の夜の書斎", volumes: { rain: 70, fire: 0, white: 15, wind: 0, thunder: 10 } },
@@ -37,6 +39,7 @@ for (const kind of KINDS) {
 
 let engine = null;
 const volumeInputs = {};
+const paramInputs = {};
 
 function $(id) {
   return document.getElementById(id);
@@ -116,11 +119,41 @@ function buildVoices() {
     volumeInputs[kind] = volume;
     card.append(row("音量", volume, "volume"));
 
+    paramInputs[kind] = {};
     for (const [name, label] of Object.entries(PARAM_LABELS[kind])) {
       const value = Math.round(state.params[kind][name] * 100);
-      card.append(row(label, slider(value, (v) => setParam(kind, name, v / 100))));
+      const control = slider(value, (v) => setParam(kind, name, v / 100));
+      paramInputs[kind][name] = control;
+      card.append(row(label, control));
     }
     container.append(card);
+  }
+}
+
+function setSlider(control, value) {
+  control.input.value = String(value);
+  control.output.textContent = String(value);
+}
+
+function applyVolumes(volumes) {
+  for (const kind of KINDS) {
+    setSlider(volumeInputs[kind], volumes[kind]);
+    setVolume(kind, volumes[kind]);
+  }
+}
+
+// Sets the master volume, every volume and every sound setting from a mix.
+function applyMix(mix) {
+  state.master = mix.master;
+  $("master").value = String(mix.master);
+  $("masterValue").textContent = String(mix.master);
+  if (engine) engine.setMasterVolume(mix.master);
+  applyVolumes(mix.volumes);
+  for (const kind of KINDS) {
+    for (const [name, value] of Object.entries(mix.params[kind] || {})) {
+      if (paramInputs[kind][name]) setSlider(paramInputs[kind][name], Math.round(value * 100));
+      setParam(kind, name, value);
+    }
   }
 }
 
@@ -131,12 +164,8 @@ function buildPresets() {
     button.type = "button";
     button.textContent = preset.name;
     button.addEventListener("click", () => {
-      for (const kind of KINDS) {
-        const v = preset.volumes[kind];
-        volumeInputs[kind].input.value = String(v);
-        volumeInputs[kind].output.textContent = String(v);
-        setVolume(kind, v);
-      }
+      if (preset.mix) applyMix(preset.mix);
+      else applyVolumes(preset.volumes);
       for (const b of container.children) b.classList.toggle("active", b === button);
     });
     container.append(button);
@@ -201,4 +230,7 @@ $("copy").addEventListener("click", () => {
 
 buildVoices();
 buildPresets();
+// Open at the widget's initial mix.
+applyMix(window.AmbientPresets.INITIAL_MIX);
+$("presets").children[0].classList.add("active");
 showJson();

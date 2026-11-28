@@ -1,0 +1,35 @@
+{
+  "id": "io.github.imyslx.composerpoc",
+  "name": "Rain Calendar PoC",
+  "description": "Rain on Glass behind the Calendar Card, composed into one widget",
+  "version": "0.1.0",
+  "author": "imyslx",
+  "out": "local/compose/rain-calendar",
+  "supported_devices": [
+    { "type": "dashboard_lcd", "features": ["sensor-screen"] }
+  ],
+  "layers": [
+    {
+      "id": "rain",
+      "from": "%APPDATA%/Corsair/CUE5/html_widgets/dev/tomorrowish/rainwindow",
+      "interactive": true
+    },
+    {
+      "id": "calendar",
+      "from": "widgets/calendar-card",
+      "interactive": false,
+      "defaults": {
+        "backgroundStyle": "'balanced'"
+      },
+      "backdrop": {
+        "property": "backgroundStyle",
+        "radius": "6vmin",
+        "filters": {
+          "balanced": "blur(18px) saturate(145%)",
+          "rich": "blur(26px) saturate(165%)",
+          "light": "blur(10px) saturate(125%)"
+        }
+      }
+    }
+  ]
+}

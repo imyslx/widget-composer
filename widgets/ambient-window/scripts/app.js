@@ -28,6 +28,10 @@ const PRESETS = [
 
 const MIXER_IDLE_MS = 12000;
 
+// For checking in a browser: ?style=, ?palette=, the slider names (0..100), ?backdrop=1 (something
+// behind the glass) and ?mixer=1.
+const query = new URLSearchParams(location.search);
+
 const $ = (id) => document.getElementById(id);
 
 let mix = defaultMix();
@@ -47,11 +51,28 @@ function read(name) {
   }
 }
 
+// A 0..100 slider setting (50 when it is not set).
+function percent(name) {
+  const v = Number(query.get(name) ?? read(name));
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0.5;
+}
+
 function settings() {
   const show = read("showClock");
+  const style = query.get("style") || read("artStyle");
   return {
     showClock: show === undefined ? true : show === true || show === "true",
-    format12: read("timeFormat") === "12h"
+    format12: read("timeFormat") === "12h",
+    style: style === "illustration" ? "illustration" : "glow",
+    background: query.has("backgroundOpacity") || read("backgroundOpacity") !== undefined ? percent("backgroundOpacity") : 0.7,
+    glow: {
+      palette: query.get("palette") || read("glowPalette") || "scene",
+      intensity: 2 * percent("glowIntensity"),                // 0..2, 1 at 50%
+      speed: Math.pow(2, (percent("flowSpeed") - 0.5) * 2),    // 0.5..2, 1 at 50%
+      spread: 0.6 + 0.8 * percent("glowSpread"),             // 0.6..1.4, 1 at 50%
+      density: 2 * percent("particleDensity"),               // 0..2, 1 at 50%
+      link: 2 * percent("soundLink")                         // 0..2, 1 at 50%
+    }
   };
 }
 
@@ -263,7 +284,8 @@ function renderClock() {
 
 // ---- the scene ----
 
-const scene = new window.AmbientScene.CampfireScene($("scene"));
+let scene = null;
+let sceneStyle = "";
 let raf = 0;
 let last = 0;
 let fps = 30;
@@ -274,11 +296,34 @@ function frame(ts) {
   if (last && t - last < 1 / fps - 0.004) return;
   const dt = last ? Math.min(0.1, t - last) : 1 / fps;
   last = t;
+  // the fire's crackles and pops as they are heard (the output latency later than played)
+  if (engine && scene.spark) {
+    const heard = actx.currentTime - (actx.outputLatency || actx.baseLatency || 0);
+    for (const e of engine.takeEvents(heard)) scene.spark(e.kind, e.strength);
+  }
   scene.frame(dt);
 }
 
+// The art style (Ambient Glow or the illustration) and the glow's settings.
+function applyLook() {
+  const s = settings();
+  const html = document.documentElement;
+  html.dataset.style = s.style;
+  html.style.setProperty("--smoke", String(s.background));
+  html.toggleAttribute("data-opaque", s.background >= 1);
+  if (s.style !== sceneStyle) {
+    const running = !!raf;
+    stopScene();
+    const { CampfireScene, GlowScene } = window.AmbientScene;
+    scene = s.style === "glow" ? new GlowScene($("scene")) : new CampfireScene($("scene"));
+    sceneStyle = s.style;
+    if (running) startScene();
+  }
+  if (scene.configure) scene.configure(s.glow);
+}
+
 function startScene() {
-  if (raf || document.hidden) return;
+  if (raf || document.hidden || !scene) return;
   const iCUEObject = read("iCUE");
   fps = Math.max(15, Math.min(60, Number(iCUEObject && iCUEObject.fpsLimit) || 30));
   last = 0;
@@ -300,11 +345,13 @@ function onIcueInitialized() {
     renderMixer();
     renderSceneCard();
   }
+  applyLook();
   renderClock();
   startScene();
 }
 
 function onIcueDataUpdated() {
+  applyLook();
   renderClock();
 }
 
@@ -319,6 +366,8 @@ try {
 
 // ---- start ----
 
+if (query.get("backdrop") === "1") document.documentElement.dataset.backdrop = "1";
+applyLook();
 loadMix();
 buildMixer();
 renderMixer();
@@ -332,8 +381,7 @@ document.addEventListener("pointerdown", (e) => {
   // A tap on the scene closes the mixer.
   if (!$("mixer").hidden && !e.target.closest("#mixer") && !e.target.closest("#mixerButton")) openMixer(false);
 }, true);
-window.addEventListener("resize", () => scene.resize());
+window.addEventListener("resize", () => scene && scene.resize());
 document.addEventListener("visibilitychange", () => (document.hidden ? stopScene() : startScene()));
 
-// For checking in a browser: ?mixer=1 opens the mixer.
-if (new URLSearchParams(location.search).get("mixer") === "1") openMixer(true);
+if (query.get("mixer") === "1") openMixer(true);

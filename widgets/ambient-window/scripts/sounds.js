@@ -247,6 +247,10 @@
       this.splitAmp = 0;
       this.splitPan = 0.5;
       this.out = [0, 0];
+      // The crackles, pops and splits of the block being rendered: the sample they start at, the
+      // kind, and how strong (0..1). The engine passes them on so the scene can follow the sound.
+      this.events = [];
+      this.at = 0;
       this.apply();
     }
     set(p) { Object.assign(this.p, p); this.apply(); }
@@ -312,6 +316,7 @@
       // 0.5 gives crackles from the darkest (what tone 0 used to give) to the brightest (tone 1),
       // with a few at each end.
       const b = Math.min(1, Math.max(0, this.p.tone + (Math.random() - 0.5) * CRACKLE_SPREAD));
+      this.note("crackle", amp / CRACKLE);
       const f = 1000 + 1200 * b + Math.random() * (1500 + 2300 * b); // 1-2.5 kHz ... 2.2-6 kHz
       const top = 5000 + 9000 * b;                                   // its lowpass: 5 ... 14 kHz
       // the bright burst
@@ -328,6 +333,7 @@
     pop() {
       const sr = this.sr, pan = 0.25 + Math.random() * 0.5;
       const amp = (0.75 + 0.25 * Math.random()) * POP;
+      this.note("pop", amp / POP);
       // a sharp high attack
       this.grain(amp * 1.8, new Biquad().bandpass(2500 + Math.random() * 2500, 0.7, sr), 0.0001, 0.0008 + Math.random() * 0.0007, pan, new OnePole(6000, sr));
       // a short low-mid knock under it
@@ -345,7 +351,12 @@
     }
     // A burst of a split, as in e06f806.
     burst(amp) {
+      this.note("split", amp);
       this.grain(amp * POP * 1.9, new Biquad().bandpass(600 + Math.random() * 2900, 0.6, this.sr), 0.0002, 0.0015 + Math.random() * 0.0035, this.splitPan, new OnePole(6000, this.sr));
+    }
+    // Keeps an event for the scene. It uses no random numbers, so the sound stays the same.
+    note(kind, strength) {
+      if (this.events.length < 64) this.events.push({ at: this.at, kind, strength });
     }
     // Plays one event now, so each can be heard on its own in the sound lab.
     audition(what) {
@@ -358,6 +369,7 @@
       const fizzChance = this.fizzRate / sr;
       const popChance = this.popRate / sr, splitChance = this.splitRate / sr;
       for (let i = 0; i < n; i++) {
+        this.at = i;
         const flicker = 0.55 + 0.45 * (0.6 * this.flickerFast.run() + 0.4 * this.flickerSlow.run());
         const flutter = 0.6 + 0.4 * this.flutter.run();
         // The roar's swells: louder and a little brighter while a swell is up.
@@ -603,6 +615,7 @@
         this.voices[kind] = { kind, gen: new GENERATORS[kind](this.sr), gain, volume: 0, until: 0, pool: [], next: 0 };
       }
       this.timer = null;
+      this.events = [];  // the fire's crackles, pops and splits, with the time they are heard
       this.renderMs = 0; // average time to render one block of every playing sound
       this.applyMaster();
     }
@@ -657,6 +670,27 @@
       if (typeof gen.audition === "function") gen.audition(what);
     }
 
+    // Events of a block that starts at `start` (context time), scaled by the sound's volume.
+    keepEvents(v, start) {
+      const loud = v.volume / 100;
+      for (const e of v.gen.events) this.events.push({ time: start + e.at / this.sr, kind: e.kind, strength: e.strength * loud });
+      v.gen.events.length = 0;
+      if (this.events.length > 256) this.events.splice(0, this.events.length - 256);
+    }
+
+    // The events heard by now (in context time), oldest first. Ones more than 0.3 s late are
+    // dropped, so a scene that was hidden does not get a burst of old ones.
+    takeEvents(now) {
+      const out = [];
+      let keep = 0;
+      for (const e of this.events) {
+        if (e.time > now) this.events[keep++] = e;
+        else if (e.time > now - 0.3) out.push(e);
+      }
+      this.events.length = keep;
+      return out;
+    }
+
     pump() {
       const now = this.actx.currentTime;
       const n = Math.round(BLOCK * this.sr);
@@ -674,6 +708,7 @@
           const buffer = v.pool[v.next];
           v.next = (v.next + 1) % POOL;
           v.gen.render(buffer.getChannelData(0), buffer.getChannelData(1), n);
+          if (v.gen.events && v.gen.events.length) this.keepEvents(v, v.until);
           const source = this.actx.createBufferSource();
           source.buffer = buffer;
           source.onended = () => source.disconnect();

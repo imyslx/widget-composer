@@ -6,7 +6,24 @@
       "Show Clock": "Show Clock",
       "Time Format": "Time Format",
       "12h": "12h",
-      "24h": "24h"
+      "24h": "24h",
+      "Scene": "Scene",
+      "Art Style": "Art Style",
+      "Ambient Glow": "Ambient Glow",
+      "Illustration": "Illustration",
+      "Color Palette": "Color Palette",
+      "Match Scene": "Match Scene",
+      "Amber and Gold": "Amber and Gold",
+      "Blue and Cyan": "Blue and Cyan",
+      "Champagne Gold": "Champagne Gold",
+      "Teal and Navy": "Teal and Navy",
+      "Indigo and Violet": "Indigo and Violet",
+      "Background Opacity": "Background Opacity",
+      "Glow Intensity": "Glow Intensity",
+      "Light Speed": "Light Speed",
+      "Light Spread": "Light Spread",
+      "Particle Density": "Particle Density",
+      "Sound Response": "Sound Response"
     }
   },
   "ja": {
@@ -16,7 +33,24 @@
       "Show Clock": "時計を表示",
       "Time Format": "時刻の表示",
       "12h": "12時間制",
-      "24h": "24時間制"
+      "24h": "24時間制",
+      "Scene": "シーン",
+      "Art Style": "表示スタイル",
+      "Ambient Glow": "アンビエントグロー",
+      "Illustration": "イラスト",
+      "Color Palette": "カラーパレット",
+      "Match Scene": "シーンに合わせる",
+      "Amber and Gold": "アンバー・ゴールド",
+      "Blue and Cyan": "ブルー・シアン",
+      "Champagne Gold": "シャンパンゴールド",
+      "Teal and Navy": "ティール・ネイビー",
+      "Indigo and Violet": "インディゴ・バイオレット",
+      "Background Opacity": "背景の不透明度",
+      "Glow Intensity": "発光の強さ",
+      "Light Speed": "光の速さ",
+      "Light Spread": "光の広がり",
+      "Particle Density": "火の粉の量",
+      "Sound Response": "音との連動"
     }
   }
 }

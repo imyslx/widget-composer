@@ -6,10 +6,20 @@
   <title>tr('Ambient Window')</title>
   <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles/main.css" />
+  <meta name="x-icue-property" content="artStyle" data-label="tr('Art Style')" data-type="combobox" data-values="[{'key':'glow','value':tr('Ambient Glow')},{'key':'illustration','value':tr('Illustration')}]" data-default="'glow'" />
+  <meta name="x-icue-property" content="glowPalette" data-label="tr('Color Palette')" data-type="combobox" data-values="[{'key':'scene','value':tr('Match Scene')},{'key':'amber','value':tr('Amber and Gold')},{'key':'blue','value':tr('Blue and Cyan')},{'key':'champagne','value':tr('Champagne Gold')},{'key':'teal','value':tr('Teal and Navy')},{'key':'indigo','value':tr('Indigo and Violet')}]" data-default="'scene'" />
+  <meta name="x-icue-property" content="backgroundOpacity" data-label="tr('Background Opacity')" data-type="slider" data-default="70" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="glowIntensity" data-label="tr('Glow Intensity')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="flowSpeed" data-label="tr('Light Speed')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="glowSpread" data-label="tr('Light Spread')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="particleDensity" data-label="tr('Particle Density')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
+  <meta name="x-icue-property" content="soundLink" data-label="tr('Sound Response')" data-type="slider" data-default="50" data-min="0" data-max="100" data-step="5" data-unit-label="'%'" />
   <meta name="x-icue-property" content="showClock" data-label="tr('Show Clock')" data-type="switch" data-default="true" />
   <meta name="x-icue-property" content="timeFormat" data-label="tr('Time Format')" data-type="tab-buttons" data-values="[{'key':'24h','value':tr('24h')},{'key':'12h','value':tr('12h')}]" data-default="iCUE.default24HourFormat()" />
   <script id="x-icue-groups" type="application/json">
   [
+    { "title": "tr('Scene')", "properties": ["artStyle"] },
+    { "title": "tr('Ambient Glow')", "properties": ["glowPalette", "backgroundOpacity", "glowIntensity", "flowSpeed", "glowSpread", "particleDensity", "soundLink"] },
     { "title": "tr('Clock')", "properties": ["showClock", "timeFormat"] }
   ]
   </script>
@@ -17,6 +27,7 @@
 <body>
   <canvas id="scene" aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
+  <div class="glass" aria-hidden="true"></div>
 
   <div class="info">
     <div class="label">AMBIENT WINDOW</div>
@@ -54,6 +65,7 @@
   <script src="scripts/sounds.js"></script>
   <script src="scripts/presets.js"></script>
   <script src="scripts/scene.js"></script>
+  <script src="scripts/glow.js"></script>
   <script src="scripts/app.js"></script>
 </body>
 </html>

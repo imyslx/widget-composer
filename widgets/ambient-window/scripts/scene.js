@@ -341,5 +341,5 @@
     }
   }
 
-  root.AmbientScene = { CampfireScene };
+  root.AmbientScene = Object.assign(root.AmbientScene || {}, { CampfireScene });
 })(typeof globalThis !== "undefined" ? globalThis : this);

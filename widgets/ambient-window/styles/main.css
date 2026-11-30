@@ -1,13 +1,15 @@
 /*
  * Ambient Window. Sizes follow the design image, which is 350 px tall: one design px is
  * 1/350 of the slot's short side, so the layout keeps its proportions on every slot.
+ *
+ * The widget has no background of its own: it sits over whatever iCUE shows behind it (an image
+ * or a video). A soft shadow keeps the clock readable on any background.
  */
 :root {
   --u: calc(100vmin / 350);
   --text: #f1e9dc;
   --text-sub: #c9bba6;
   --line: rgba(255, 244, 228, 0.16);
-  /* No backdrop blur over the moving scene: blurring every frame is heavy for iCUE's drawing. */
   --glass: rgba(12, 20, 22, 0.62);
   --accent: #efb56a;
 }
@@ -18,7 +20,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #0b1416;
+  background: transparent;
   color: var(--text);
   font-family: "Segoe UI", system-ui, sans-serif;
   -webkit-user-select: none;
@@ -26,98 +28,8 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-#scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* A light shade behind the text, so the clock reads well over the trees. */
-.shade {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 45% 70% at 8% 18%, rgba(5, 10, 12, 0.55), transparent 70%),
-    linear-gradient(180deg, rgba(5, 10, 12, 0.35), transparent 40%);
-}
-
-/* ---- the Ambient Glow style: a glass card over iCUE's background ---- */
-
-/* The page is clear, so iCUE's background shows through; a smoke (its strength is the
-   "Background Opacity" setting, --smoke) keeps the text readable. The corners, edge and
-   reflection follow the calendar card (its "Rich" glass), so the two sit well side by side.
-   All of this is still: only the canvas moves. */
-.glass {
-  display: none;
-}
-
-:root[data-style="glow"],
-:root[data-style="glow"] body {
-  background: transparent;
-}
-
-:root[data-style="glow"] #scene,
-:root[data-style="glow"] .shade,
-:root[data-style="glow"] .glass {
-  box-sizing: border-box;
-  border-radius: 6vmin;
-}
-
-:root[data-style="glow"] #scene {
-  background:
-    radial-gradient(ellipse 40% 65% at 100% 0%, rgba(70, 190, 205, calc(var(--smoke, 0.7) * 0.14)), transparent 70%),
-    linear-gradient(180deg, rgba(16, 28, 33, calc(var(--smoke, 0.7) * 0.86)) 0%, rgba(6, 11, 13, var(--smoke, 0.7)) 100%);
-}
-
-/* At 100% the card is fully opaque (only the corners stay clear). This is also much lighter
-   work for iCUE: while the moving light is see-through, iCUE draws what is behind it again with
-   every frame (measured on iCUE 5.54: about half the CPU). */
-:root[data-style="glow"][data-opaque] #scene {
-  background:
-    radial-gradient(ellipse 40% 65% at 100% 0%, rgba(70, 190, 205, 0.14), transparent 70%),
-    linear-gradient(180deg, rgb(16, 28, 33) 0%, rgb(6, 11, 13) 100%);
-}
-
-:root[data-style="glow"] .shade {
-  background: radial-gradient(ellipse 42% 70% at 6% 16%, rgba(4, 9, 11, calc(var(--smoke, 0.7) * 0.5)), transparent 70%);
-}
-
-:root[data-style="glow"] .glass {
-  display: block;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  background: radial-gradient(ellipse 45% 38% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 100%);
-}
-
-/* ---- No Background: only the clock, the scene card and the mixer, over whatever iCUE shows
-   behind the widget (an image or a video). A soft shadow keeps the text readable on any
-   background. ---- */
-:root[data-style="none"],
-:root[data-style="none"] body {
-  background: transparent;
-}
-
-:root[data-style="none"] #scene,
-:root[data-style="none"] .shade {
-  display: none;
-}
-
-:root[data-style="none"] .info {
-  text-shadow:
-    0 0 calc(var(--u) * 10) rgba(0, 0, 0, 0.55),
-    0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, 0.45);
-}
-
 /* Browser check only (?backdrop=1): something behind the widget, like an iCUE background. */
-:root[data-backdrop]:not([data-style="illustration"]) {
+:root[data-backdrop] {
   background:
     radial-gradient(40% 70% at 80% 0%, rgba(60, 210, 230, 0.45), transparent 70%),
     radial-gradient(35% 60% at 95% 100%, rgba(150, 80, 230, 0.45), transparent 70%),
@@ -133,6 +45,9 @@ body {
   top: calc(var(--u) * 26);
   line-height: 1;
   pointer-events: none;
+  text-shadow:
+    0 0 calc(var(--u) * 10) rgba(0, 0, 0, 0.55),
+    0 calc(var(--u) * 1) calc(var(--u) * 3) rgba(0, 0, 0, 0.45);
 }
 
 .label {
@@ -202,6 +117,17 @@ body {
   right: auto;
   left: calc(var(--u) * 35);
   bottom: calc(var(--u) * 22);
+}
+
+:root[data-card="hidden"] .scene-card {
+  display: none;
+}
+
+/* With "Ambient Sound" off there is no sound to start or mix. */
+:root[data-sound="off"] .hint,
+:root[data-sound="off"] .mixer-button,
+:root[data-sound="off"] .mixer {
+  display: none;
 }
 
 /* The mixer takes the card's place while it is open. */

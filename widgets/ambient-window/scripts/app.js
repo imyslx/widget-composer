@@ -2,10 +2,11 @@
 
 /* Ambient Window: the clock, the scene card, the mixer, and when the sound starts.
  *
- * Sound never starts by itself: iCUE (and the browser's autoplay rule) needs a tap first, so the
- * first tap anywhere starts the sound from the saved mix. The mixer opens from the button at the
- * bottom right and closes on its own after a while. The mix (volumes, master, mute, preset) is
- * saved in localStorage under the widget's uniqueId, as iCUE's docs describe.
+ * The widget has no background of its own: it sits over whatever iCUE shows behind it (an image
+ * or a video). Sound never starts by itself: iCUE (and the browser's autoplay rule) needs a tap
+ * first, so the first tap anywhere starts the sound from the saved mix. The mixer opens from the
+ * button at the bottom right and closes on its own after a while. The mix (volumes, master, mute,
+ * preset) is saved in localStorage under the widget's uniqueId, as iCUE's docs describe.
  */
 
 const { KINDS, Engine } = window.AmbientSound;
@@ -28,8 +29,10 @@ const PRESETS = [
 
 const MIXER_IDLE_MS = 12000;
 
-// For checking in a browser: ?style=, ?card=, ?palette=, the slider names (0..100), ?backdrop=1
-// (something behind the glass) and ?mixer=1.
+const CARD_POSITIONS = ["top-right", "bottom-left", "hidden"];
+
+// For checking in a browser: ?card=, ?sound=off, ?backdrop=1 (something behind the widget) and
+// ?mixer=1.
 const query = new URLSearchParams(location.search);
 
 const $ = (id) => document.getElementById(id);
@@ -51,12 +54,6 @@ function read(name) {
   }
 }
 
-// A 0..100 slider setting (50 when it is not set).
-function percent(name) {
-  const v = Number(query.get(name) ?? read(name));
-  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0.5;
-}
-
 // A switch setting (on when it is not set).
 function flag(name) {
   const v = read(name);
@@ -64,23 +61,14 @@ function flag(name) {
 }
 
 function settings() {
-  const style = query.get("style") || read("artStyle");
+  const card = query.get("card") || read("sceneCardPosition");
   return {
+    sound: query.get("sound") !== "off" && flag("ambientSound"),
     showClock: flag("showClock"),
     showDate: flag("showDate"),       // the month and day
     showWeekday: flag("showWeekday"),
     format12: read("timeFormat") === "12h",
-    style: style === "illustration" || style === "none" ? style : "glow",
-    card: (query.get("card") || read("sceneCardPosition")) === "bottom-left" ? "bottom-left" : "top-right",
-    background: query.has("backgroundOpacity") || read("backgroundOpacity") !== undefined ? percent("backgroundOpacity") : 0.7,
-    glow: {
-      palette: query.get("palette") || read("glowPalette") || "scene",
-      intensity: 2 * percent("glowIntensity"),                // 0..2, 1 at 50%
-      speed: Math.pow(2, (percent("flowSpeed") - 0.5) * 2),    // 0.5..2, 1 at 50%
-      spread: 0.6 + 0.8 * percent("glowSpread"),             // 0.6..1.4, 1 at 50%
-      density: 2 * percent("particleDensity"),               // 0..2, 1 at 50%
-      link: 2 * percent("soundLink")                         // 0..2, 1 at 50%
-    }
+    card: CARD_POSITIONS.includes(card) ? card : "top-right"
   };
 }
 
@@ -123,6 +111,7 @@ function saveMix() {
 // ---- sound ----
 
 function startSound() {
+  if (!settings().sound) return;
   if (engine) {
     if (actx.state === "suspended") actx.resume();
     return;
@@ -153,7 +142,7 @@ function applyMixToEngine() {
 
 function renderSceneCard() {
   const playing = KINDS.filter((k) => mix.volumes[k] > 0).sort((a, b) => mix.volumes[b] - mix.volumes[a]);
-  $("sceneSounds").textContent = mix.muted ? "Muted" : playing.length ? playing.map((k) => SOUND_NAMES[k]).join(" · ") : "Silent";
+  $("sceneSounds").textContent = !settings().sound ? "Sound off" : mix.muted ? "Muted" : playing.length ? playing.map((k) => SOUND_NAMES[k]).join(" · ") : "Silent";
 }
 
 // ---- the mixer ----
@@ -294,58 +283,21 @@ function renderClock() {
   $("date").textContent = parts.join(" · ");
 }
 
-// ---- the scene ----
+// ---- settings that change the page: the scene card's place and the sound on or off ----
 
-let scene = null;
-let sceneStyle = "";
-let raf = 0;
-let last = 0;
-let fps = 30;
-
-function frame(ts) {
-  raf = requestAnimationFrame(frame);
-  const t = ts / 1000;
-  if (last && t - last < 1 / fps - 0.004) return;
-  const dt = last ? Math.min(0.1, t - last) : 1 / fps;
-  last = t;
-  // the fire's crackles and pops as they are heard (the output latency later than played)
-  if (engine && scene.spark) {
-    const heard = actx.currentTime - (actx.outputLatency || actx.baseLatency || 0);
-    for (const e of engine.takeEvents(heard)) scene.spark(e.kind, e.strength);
-  }
-  scene.frame(dt);
-}
-
-// The art style (Ambient Glow or the illustration) and the glow's settings.
-function applyLook() {
+function applySettings() {
   const s = settings();
   const html = document.documentElement;
-  html.dataset.style = s.style;
   html.dataset.card = s.card;
-  html.style.setProperty("--smoke", String(s.background));
-  html.toggleAttribute("data-opaque", s.background >= 1);
-  if (s.style !== sceneStyle) {
-    stopScene();
-    const { CampfireScene, GlowScene } = window.AmbientScene;
-    // No Background draws nothing: the canvas is hidden and nothing runs each frame.
-    scene = s.style === "none" ? null : s.style === "glow" ? new GlowScene($("scene")) : new CampfireScene($("scene"));
-    sceneStyle = s.style;
-    startScene();
+  html.dataset.sound = s.sound ? "on" : "off";
+  if (!s.sound) {
+    // Ambient Sound turned off: close the mixer and stop what is playing.
+    openMixer(false);
+    if (actx && actx.state === "running") actx.suspend();
+  } else if (actx && actx.state === "suspended") {
+    actx.resume();
   }
-  if (scene && scene.configure) scene.configure(s.glow);
-}
-
-function startScene() {
-  if (raf || document.hidden || !scene) return;
-  const iCUEObject = read("iCUE");
-  fps = Math.max(15, Math.min(60, Number(iCUEObject && iCUEObject.fpsLimit) || 30));
-  last = 0;
-  raf = requestAnimationFrame(frame);
-}
-
-function stopScene() {
-  cancelAnimationFrame(raf);
-  raf = 0;
+  renderSceneCard();
 }
 
 // ---- iCUE events ----
@@ -358,13 +310,12 @@ function onIcueInitialized() {
     renderMixer();
     renderSceneCard();
   }
-  applyLook();
+  applySettings();
   renderClock();
-  startScene();
 }
 
 function onIcueDataUpdated() {
-  applyLook();
+  applySettings();
   renderClock();
 }
 
@@ -380,21 +331,18 @@ try {
 // ---- start ----
 
 if (query.get("backdrop") === "1") document.documentElement.dataset.backdrop = "1";
-applyLook();
+applySettings();
 loadMix();
 buildMixer();
 renderMixer();
 renderSceneCard();
 renderClock();
 setInterval(renderClock, 1000);
-startScene();
 
 document.addEventListener("pointerdown", (e) => {
   startSound();
-  // A tap on the scene closes the mixer.
+  // A tap anywhere else closes the mixer.
   if (!$("mixer").hidden && !e.target.closest("#mixer") && !e.target.closest("#mixerButton")) openMixer(false);
 }, true);
-window.addEventListener("resize", () => scene && scene.resize());
-document.addEventListener("visibilitychange", () => (document.hidden ? stopScene() : startScene()));
 
 if (query.get("mixer") === "1") openMixer(true);

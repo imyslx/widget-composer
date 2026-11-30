@@ -310,6 +310,51 @@ function clampLayer(l) {
   l.y = Math.max(0, Math.min(H - l.height, Math.round(l.y)));
 }
 
+// Whether resizing a layer keeps its width to height ratio (on unless turned off).
+function keepsRatio(layer) {
+  return layer.keepRatio !== false;
+}
+
+// A size and place after resizing from `handle` by (dx, dy) canvas px, keeping the ratio of
+// `start`. The side or corner across from the handle stays put. The side the pointer leads is
+// snapped, and the size is fitted inside the canvas and above the minimum.
+function resizeKeepingRatio(start, handle, dx, dy, free) {
+  const { width: W, height: H } = state.project.canvas;
+  const ratio = start.width / start.height;
+  let w = start.width + (handle.includes("e") ? dx : handle.includes("w") ? -dx : 0);
+  let h = start.height + (handle.includes("s") ? dy : handle.includes("n") ? -dy : 0);
+  const byWidth = handle === "e" || handle === "w" || (handle.length === 2 && w / start.width >= h / start.height);
+  if (byWidth) { w = snap(w, free); h = w / ratio; } else { h = snap(h, free); w = h * ratio; }
+  const right = start.x + start.width, bottom = start.y + start.height;
+  const fromRight = handle.includes("w"), fromBottom = handle.includes("n");
+  const fit = Math.min(1, (fromRight ? right : W - start.x) / w, (fromBottom ? bottom : H - start.y) / h);
+  w *= fit;
+  h *= fit;
+  const grow = Math.max(1, MIN_W / w, MIN_H / h);
+  w *= grow;
+  h *= grow;
+  return { x: fromRight ? right - w : start.x, y: fromBottom ? bottom - h : start.y, width: w, height: h };
+}
+
+// The same for a width or height typed in: the other follows, and the size is fitted inside
+// the canvas.
+function sizeKeepingRatio(layer, key, value) {
+  const { width: W, height: H } = state.project.canvas;
+  const ratio = layer.width / layer.height;
+  let w = key === "width" ? value : value * ratio;
+  let h = key === "height" ? value : value / ratio;
+  const fit = Math.min(1, W / w, H / h);
+  w *= fit;
+  h *= fit;
+  const grow = Math.max(1, MIN_W / w, MIN_H / h);
+  layer.width = w * grow;
+  layer.height = h * grow;
+}
+
+function ratioText(layer) {
+  return `${(layer.width / layer.height).toFixed(2)} : 1`;
+}
+
 function addLayer(key) {
   const w = state.widgets.get(key);
   const { width: W, height: H } = state.project.canvas;
@@ -325,6 +370,7 @@ function addLayer(key) {
     opacity: 1,
     interactive: !!w.info.manifest.interactive,
     visible: true,
+    keepRatio: true,
     settings: {}
   };
   clampLayer(layer);
@@ -577,7 +623,9 @@ function renderInspector() {
     input.value = layer[key];
     input.dataset.key = key;
     input.onchange = () => {
-      layer[key] = Number(input.value) || 0;
+      const value = Number(input.value) || 0;
+      if (keepsRatio(layer) && (key === "width" || key === "height") && value > 0) sizeKeepingRatio(layer, key, value);
+      else layer[key] = value;
       clampLayer(layer);
       saveProject();
       renderStage();
@@ -606,6 +654,22 @@ function renderInspector() {
   preset("\u2194", () => { layer.x = (W - layer.width) / 2; });
   preset("\u21e5", () => { layer.x = W - layer.width; });
   box.append(field("Size, align", presets, true));
+
+  const ratioRow = document.createElement("div");
+  ratioRow.className = "row";
+  const ratio = document.createElement("input");
+  ratio.type = "checkbox";
+  ratio.checked = keepsRatio(layer);
+  ratio.onchange = () => { layer.keepRatio = ratio.checked; saveProject(); };
+  const ratioNow = document.createElement("span");
+  ratioNow.className = "note ratio-now";
+  ratioNow.textContent = ratioText(layer);
+  ratioRow.append(ratio, ratioNow);
+  box.append(field("Keep ratio", ratioRow));
+  const howTo = document.createElement("p");
+  howTo.className = "note";
+  howTo.textContent = "Drag a corner or a side to resize. Hold Shift to do the other way with the ratio, Alt to place without snapping.";
+  box.append(howTo);
 
   const opacity = document.createElement("input");
   opacity.type = "range";
@@ -733,6 +797,8 @@ function onPointerMove(e) {
   if (!handle) {
     layer.x = snap(start.x + dx, free);
     layer.y = snap(start.y + dy, free);
+  } else if (keepsRatio(layer) !== e.shiftKey) {
+    Object.assign(layer, resizeKeepingRatio(start, handle, dx, dy, free));
   } else {
     let left = start.x, top = start.y, right = start.x + start.width, bottom = start.y + start.height;
     if (handle.includes("w")) left = Math.min(right - MIN_W, Math.max(0, snap(start.x + dx, free)));
@@ -745,6 +811,8 @@ function onPointerMove(e) {
   const entry = state.frames.get(layer.uid);
   if (entry) placeLayer(layer, entry.el, state.project.layers.indexOf(layer));
   for (const input of $("inspector").querySelectorAll(".xywh input")) input.value = layer[input.dataset.key];
+  const now = $("inspector").querySelector(".ratio-now");
+  if (now) now.textContent = ratioText(layer);
 }
 
 function onPointerUp() {

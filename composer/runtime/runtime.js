@@ -27,20 +27,70 @@ function composerFrame(layer) {
   return document.getElementById("layer-" + layer.id);
 }
 
+// ---- tab groups ----
+// A group's layers share its place without its bar (tabs.js works out both). Only the chosen
+// tab's layer shows and takes taps; the others are hidden but keep running. The choice is kept
+// per placed widget, so it comes back when iCUE starts again.
+
+var composerGroups = {};   // id -> { group, bar, active }
+
+function composerTabKey(group) {
+  return "composer-tabs:" + (composerRead("uniqueId") || "default") + ":" + group.id;
+}
+
+function composerLoadTabs() {
+  (composerLayout.groups || []).forEach(function (group) {
+    var g = composerGroups[group.id], saved = null;
+    try { saved = localStorage.getItem(composerTabKey(group)); } catch (e) { saved = null; }
+    var n = Number(saved);
+    g.active = saved !== null && n >= 0 && n < group.members.length ? n : group.active || 0;
+  });
+}
+
+function composerSelectTab(group, index) {
+  composerGroups[group.id].active = index;
+  try { localStorage.setItem(composerTabKey(group), String(index)); } catch (e) {}
+  composerPlace();
+}
+
+function composerBuildTabs() {
+  (composerLayout.groups || []).forEach(function (group) {
+    var bar = ComposerTabs.build(group, group.tabs, function (index) { composerSelectTab(group, index); });
+    document.body.appendChild(bar);
+    composerGroups[group.id] = { group: group, bar: bar, active: group.active || 0 };
+  });
+}
+
 function composerPlace() {
   var canvas = composerLayout.canvas;
   var vw = window.innerWidth, vh = window.innerHeight;
   var k = Math.min(vw / canvas.width, vh / canvas.height);
   var ox = (vw - canvas.width * k) / 2, oy = (vh - canvas.height * k) / 2;
+  var put = function (s, r) {
+    s.left = ox + r.x * k + "px";
+    s.top = oy + r.y * k + "px";
+    s.width = r.width * k + "px";
+    s.height = r.height * k + "px";
+  };
+  var lastZ = {};
   composerLayout.layers.forEach(function (layer, i) {
     var s = composerFrame(layer).style;
-    s.left = ox + layer.x * k + "px";
-    s.top = oy + layer.y * k + "px";
-    s.width = layer.width * k + "px";
-    s.height = layer.height * k + "px";
+    var g = layer.group ? composerGroups[layer.group] : null;
+    var shown = !g || g.group.members[g.active] === layer.id;
+    put(s, g ? ComposerTabs.contentRect(g.group) : layer);
     s.opacity = String(layer.opacity);
-    s.zIndex = String(i + 1);
-    s.pointerEvents = layer.interactive ? "auto" : "none";
+    s.zIndex = String(2 * i + 1);
+    s.visibility = shown ? "visible" : "hidden";
+    s.pointerEvents = shown && layer.interactive ? "auto" : "none";
+    if (g) lastZ[layer.group] = 2 * i + 2;
+  });
+  Object.keys(composerGroups).forEach(function (id) {
+    var g = composerGroups[id], s = g.bar.style;
+    put(s, ComposerTabs.barRect(g.group));
+    s.zIndex = String(lastZ[id] || 1);
+    s.opacity = String(g.group.opacity !== undefined ? g.group.opacity : 1);
+    s.setProperty("--k", String(k));
+    ComposerTabs.setActive(g.bar, g.active);
   });
 }
 
@@ -154,6 +204,8 @@ composerLayout.layers.forEach(function (layer) {
 icueEvents = {
   onICUEInitialized: function () {
     composerInitialized = true;
+    composerLoadTabs(); // uniqueId is known now
+    composerPlace();
     composerApplyBackground();
     composerRelayAll("onICUEInitialized");
   },
@@ -166,6 +218,8 @@ icueEvents = {
   }
 };
 
+composerBuildTabs();
+composerLoadTabs();
 composerPlace();
 composerApplyBackground();
 window.addEventListener("resize", function () {

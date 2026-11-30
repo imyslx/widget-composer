@@ -241,3 +241,19 @@ input[type="range"] { accent-color: var(--accent); }
 .check { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 
 .bar input:invalid { border-color: var(--bad); }
+
+/* Tab groups: the tabs' frames, then the grip, then the bar (its buttons stay tappable), then
+   the grip's handles. */
+.layer.group .members,
+.layer.group .member {
+  position: absolute;
+  inset: 0;
+}
+
+.layer.group .ctabs { z-index: 3; }
+.grip i { z-index: 4; }
+
+.list li.member {
+  margin-left: 18px;
+  border-style: dashed;
+}

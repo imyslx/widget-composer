@@ -69,6 +69,11 @@ see below).
    - **+ Web page** adds a layer that shows a web page by its address, like iCUE's own iFrame
      widget.
    - **Allow outside** lets a layer stick out of the slot, to show only a part of it.
+   - **Make a tab group** turns a layer into a tab group: layers added to it share its place,
+     and a bar of buttons picks which one shows (the others keep running). The bar goes at the
+     top, the bottom or a side, aligned left or right, with text, icons, both, or dots; each tab
+     has its own label and icon (the widget's own, or a built-in one). The tab last picked comes
+     back when iCUE starts again.
 3. **Background** (optional): an image or a WebM video behind all layers. It goes in the package;
    in iCUE, the composed widget's Background setting can replace it.
 4. **Export .icuewidget** (an author and a description are needed), import it into iCUE and place

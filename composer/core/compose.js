@@ -10,6 +10,8 @@
 //     under their own names (iCUE calls only the top page's icueEvents, see runtime.js),
 //   - web page layers: an iframe showing a page by its address, as iCUE's own iFrame widget does
 //     (the page's host is added to the manifest's permissions),
+//   - tab groups: layers sharing one place, with a bar of buttons (composer/tabs.js) that picks
+//     which one shows; the ones not showing keep running,
 //   - a background behind all layers: an image or video packaged with the widget
 //     (composer/background.<ext>), which the "Background" setting (iCUE's media picker, as the
 //     standard widgets have) can replace,
@@ -18,7 +20,9 @@
 // Layout (the project): { id, name, author, version, description, canvas: { width, height },
 //   layers: [{ id, widget, x, y, width, height, opacity, interactive, visible, settings }] },
 //   front last. settings: { name: JS expression } replaces a setting's starting value. A web page
-//   layer has url (http or https) instead of widget.
+//   layer has url (http or https) instead of widget. A tab group is an entry
+//   { kind: "tabs", id, x, y, width, height, opacity, visible, position, align, buttons, active,
+//   members: [layer with label and icon] }, its members being layers placed by the group.
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -76,6 +80,20 @@ function webPageInfo(layer) {
     translation: {}
   };
 }
+
+// A tab group (see the layout above), and every layer of a project with the groups' members in
+// their place, front last.
+export function isTabGroup(entry) {
+  return !!entry && entry.kind === "tabs";
+}
+
+export function allLayers(project) {
+  return project.layers.flatMap((e) => (isTabGroup(e) ? e.members || [] : [e]));
+}
+
+export const TAB_POSITIONS = ["top", "bottom", "side"];
+export const TAB_ALIGNS = ["left", "right"];
+export const TAB_BUTTONS = ["text", "icon", "both", "dots"];
 
 // The kind of a background file ("video" or "image") from its name, or "" when not supported.
 export function backgroundKind(name) {
@@ -165,9 +183,16 @@ export function checkProject(project, widgets) {
   if (!String(project.author || "").trim()) problems.push("the author is empty (iCUE needs it)");
   if (!String(project.description || "").trim()) problems.push("the description is empty (iCUE needs it)");
   const ids = new Set();
-  const shown = project.layers.filter((l) => l.visible !== false);
+  const shown = project.layers.filter((l) => l.visible !== false && (!isTabGroup(l) || (l.members || []).some((m) => m.visible !== false)));
   if (!shown.length) problems.push("there is no layer to show");
-  for (const layer of project.layers) {
+  for (const group of project.layers.filter(isTabGroup)) {
+    if (!LAYER_ID_RE.test(group.id)) problems.push(`tab group id '${group.id}' should be lowercase letters and digits, starting with a letter`);
+    if (ids.has(group.id)) problems.push(`the id '${group.id}' is used twice`);
+    ids.add(group.id);
+    if (!(group.members || []).length) problems.push(`tab group '${group.id}' has no tabs`);
+    if (!TAB_POSITIONS.includes(group.position || "top") || !TAB_ALIGNS.includes(group.align || "left") || !TAB_BUTTONS.includes(group.buttons || "text")) problems.push(`tab group '${group.id}': unknown tab bar settings`);
+  }
+  for (const layer of allLayers(project)) {
     if (!LAYER_ID_RE.test(layer.id)) problems.push(`layer id '${layer.id}' should be lowercase letters and digits, starting with a letter`);
     if (layer.id === "composer") problems.push("the layer id 'composer' is kept for the composed widget's own settings");
     if (ids.has(layer.id)) problems.push(`layer id '${layer.id}' is used twice`);
@@ -181,13 +206,31 @@ export function checkProject(project, widgets) {
   return problems;
 }
 
+// The files of composer/runtime/ that every composed widget carries.
+export const RUNTIME_FILES = ["runtime.js", "runtime.css", "tabs.js", "tabs.css", "icon.svg"];
+
 // Composes the project. widgets: Map of key -> widget files. runtime: Map of the runtime files
-// (runtime.js, runtime.css, icon.svg). background (optional): { name, bytes } to package.
+// (RUNTIME_FILES). background (optional): { name, bytes } to package.
 // Returns { files: Map of path -> Uint8Array, warnings }.
 export function compose(project, widgets, runtime, background = null) {
   const problems = checkProject(project, widgets);
   if (problems.length) throw new Error(problems.join("\n"));
-  const layers = project.layers.filter((l) => l.visible !== false).map((l) => ({ ...l, info: l.url !== undefined ? webPageInfo(l) : readWidget(widgets.get(l.widget)) }));
+  // Groups' members are layers too, in the group's place in the order (their place on the slot
+  // is the group's, without its bar: the runtime works it out with tabs.js).
+  const flat = [];
+  const tabGroups = [];
+  for (const entry of project.layers) {
+    if (entry.visible === false) continue;
+    if (!isTabGroup(entry)) {
+      flat.push(entry);
+      continue;
+    }
+    const members = entry.members.filter((m) => m.visible !== false);
+    if (!members.length) continue;
+    for (const m of members) flat.push({ ...m, x: entry.x, y: entry.y, width: entry.width, height: entry.height, opacity: entry.opacity ?? 1, group: entry.id });
+    tabGroups.push({ entry, members });
+  }
+  const layers = flat.map((l) => ({ ...l, info: l.url !== undefined ? webPageInfo(l) : readWidget(widgets.get(l.widget)) }));
   const warnings = [];
 
   // settings: renamed per layer
@@ -307,15 +350,39 @@ export function compose(project, widgets, runtime, background = null) {
   }
 
   // the page
+  // a tab shows its own label and icon: a built-in icon, or else the widget's own (a web page: a globe)
+  const tabIcon = (layer) => {
+    if (layer.icon && layer.icon !== "widget") return { name: layer.icon };
+    if (layer.url !== undefined) return { name: "globe" };
+    const own = layer.info.manifest.preview_icon;
+    return own && layer.info.files.has(own) ? { src: `layers/${layer.id}/${own}` } : { name: "window" };
+  };
+  const byId = new Map(layers.map((l) => [l.id, l]));
+  const groupsLayout = tabGroups.map(({ entry, members }) => ({
+    id: entry.id,
+    x: entry.x, y: entry.y, width: entry.width, height: entry.height,
+    opacity: entry.opacity ?? 1,
+    position: entry.position || "top",
+    align: entry.align || "left",
+    buttons: entry.buttons || "text",
+    active: Math.max(0, Math.min(members.length - 1, Number(entry.active) || 0)),
+    members: members.map((m) => m.id),
+    tabs: members.map((m) => {
+      const l = byId.get(m.id);
+      return { label: String(m.label || (l.url !== undefined ? "Web page" : l.info.manifest.name) || m.id), icon: tabIcon(l) };
+    })
+  }));
   const layout = {
     canvas: project.canvas,
     background: packaged,
+    groups: groupsLayout,
     layers: layers.map((l) => ({
       id: l.id,
       x: l.x, y: l.y, width: l.width, height: l.height,
       opacity: l.opacity ?? 1,
       interactive: !!l.interactive,
       web: l.url !== undefined,
+      group: l.group || null,
       properties: l.info.properties.map((p) => p.name)
     }))
   };
@@ -328,6 +395,7 @@ export function compose(project, widgets, runtime, background = null) {
     `  <title>tr('${project.name}')</title>`,
     '  <link rel="icon" href="composer/icon.svg" type="image/svg+xml" />',
     '  <link rel="stylesheet" href="composer/runtime.css" />',
+    '  <link rel="stylesheet" href="composer/tabs.css" />',
     ...metas.map((m) => "  " + m),
     '  <script id="x-icue-groups" type="application/json">',
     groupsJson.split("\n").map((line) => "  " + line).join("\n"),
@@ -339,6 +407,7 @@ export function compose(project, widgets, runtime, background = null) {
     '  <script id="composer-layout" type="application/json">',
     "  " + JSON.stringify(layout).replace(/</g, "\\u003c"),
     "  </script>",
+    '  <script src="composer/tabs.js"></script>',
     '  <script src="composer/runtime.js"></script>',
     "</body>",
     "</html>",
@@ -349,7 +418,7 @@ export function compose(project, widgets, runtime, background = null) {
   out.set("index.html", encoder.encode(index));
   out.set("manifest.json", encoder.encode(JSON.stringify(manifest, null, 2) + "\n"));
   out.set("translation.json", encoder.encode(JSON.stringify(translation, null, 2) + "\n"));
-  for (const name of ["runtime.js", "runtime.css", "icon.svg"]) {
+  for (const name of RUNTIME_FILES) {
     if (!runtime.get(name)) throw new Error(`the composer's runtime file '${name}' is missing`);
     out.set(`composer/${name}`, runtime.get(name));
   }

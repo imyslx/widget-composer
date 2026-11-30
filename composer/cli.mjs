@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { compose } from "./core/compose.js";
+import { compose, allLayers, RUNTIME_FILES } from "./core/compose.js";
 import { readZip, writeZip } from "./core/zip.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -45,7 +45,7 @@ if (!projectFile) fail("usage: node composer/cli.mjs <project.json>");
 const project = JSON.parse(fs.readFileSync(projectFile, "utf8"));
 
 const widgets = new Map();
-for (const layer of project.layers) {
+for (const layer of allLayers(project)) {
   if (layer.url !== undefined) continue; // a web page layer: nothing to read
   const source = resolve(layer.from);
   if (!fs.existsSync(source)) fail(`layer '${layer.id}': ${source} does not exist`);
@@ -54,7 +54,7 @@ for (const layer of project.layers) {
   widgets.set(layer.widget, files);
 }
 
-const runtime = new Map(["runtime.js", "runtime.css", "icon.svg"].map((name) => [name, new Uint8Array(fs.readFileSync(path.join(here, "runtime", name)))]));
+const runtime = new Map(RUNTIME_FILES.map((name) => [name, new Uint8Array(fs.readFileSync(path.join(here, "runtime", name)))]));
 // "background": { "from": "<image or video>" } packages a background behind all layers
 let background = null;
 if (project.background && project.background.from) {

@@ -1,0 +1,122 @@
+/* Composer tab bars (see tabs.js). Sizes are canvas px times --k, the canvas's scale on the
+   slot. The look follows the glass cards of the widgets: a dark glass, a thin light edge, and
+   the warm accent for the tab that is showing. */
+
+.ctabs {
+  position: absolute;
+  display: flex;
+  gap: calc(8px * var(--k, 1));
+  padding: calc(6px * var(--k, 1)) calc(8px * var(--k, 1));
+  box-sizing: border-box;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.ctabs-top,
+.ctabs-bottom {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.ctabs-top.ctabs-right,
+.ctabs-bottom.ctabs-right {
+  justify-content: flex-end;
+}
+
+.ctabs-side {
+  flex-direction: column;
+  padding: calc(8px * var(--k, 1)) calc(6px * var(--k, 1));
+}
+
+.ctab {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8px * var(--k, 1));
+  min-width: 0;
+  margin: 0;
+  padding: 0 calc(16px * var(--k, 1));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: calc(12px * var(--k, 1));
+  background: rgba(12, 20, 22, 0.62);
+  color: rgba(241, 233, 220, 0.72);
+  font: inherit;
+  font-size: calc(16px * var(--k, 1));
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ctabs-side .ctab {
+  justify-content: flex-start;
+  min-height: calc(44px * var(--k, 1));
+  padding: 0 calc(14px * var(--k, 1));
+}
+
+.ctabs-side.ctabs-icon .ctab,
+.ctabs-side.ctabs-dots .ctab {
+  justify-content: center;
+  padding: 0;
+}
+
+.ctabs-icon .ctab {
+  padding: 0 calc(12px * var(--k, 1));
+}
+
+.ctab.active {
+  color: #f1e9dc;
+  border-color: rgba(239, 181, 106, 0.75);
+  background: rgba(46, 34, 20, 0.72);
+}
+
+.ctab-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ctab-icon {
+  display: inline-flex;
+  flex: none;
+  width: calc(22px * var(--k, 1));
+  height: calc(22px * var(--k, 1));
+}
+
+.ctab-icon svg,
+.ctab-icon img {
+  width: 100%;
+  height: 100%;
+}
+
+.ctab-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Dots: a small round button per tab. */
+.ctabs-dots {
+  align-items: center;
+}
+
+.ctabs-dots .ctab {
+  flex: none;
+  align-self: center;
+  width: calc(14px * var(--k, 1));
+  height: calc(14px * var(--k, 1));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.ctabs-dots .ctab.active {
+  background: #f1e9dc;
+}
+
+.ctabs-side.ctabs-dots {
+  justify-content: center;
+}

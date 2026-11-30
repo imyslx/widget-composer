@@ -8,7 +8,10 @@
 // The widgets run with this page's origin, as they do together in iCUE: load only widgets you
 // trust.
 
-import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost, BACKGROUND_HELP } from "../core/compose.js";
+import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost, BACKGROUND_HELP, isTabGroup, allLayers, RUNTIME_FILES } from "../core/compose.js";
+
+// tabs.js (loaded by the page as a classic script) draws the tab bars, as in the composed widget.
+const ComposerTabs = window.ComposerTabs;
 import { readZip, writeZip } from "../core/zip.js";
 
 const $ = (id) => document.getElementById(id);
@@ -40,7 +43,8 @@ const state = {
   selected: null,     // a layer's uid
   mode: "edit",
   zoom: 1,
-  frames: new Map(),  // uid -> { el, frame, src }
+  frames: new Map(),  // layer uid -> { el, frame, src, parent }
+  groupEls: new Map(), // tab group uid -> { el, members, bar }
   background: null    // { name, type, bytes } or null
 };
 
@@ -128,7 +132,7 @@ async function addWidget(files, save = true) {
     // place and starting settings stay (settings the new version no longer has are left out).
     const older = [...state.widgets.values()].filter((w) => w.key !== key && m.id && w.info.manifest.id === m.id).map((w) => w.key);
     let moved = 0;
-    for (const layer of state.project.layers) {
+    for (const layer of allLayers(state.project)) {
       if (older.includes(layer.widget)) { layer.widget = key; moved++; }
     }
     if (moved) {
@@ -272,7 +276,7 @@ function layerValues(layer) {
 window.composerPreview = {
   icue: ICUE,
   values: (id) => {
-    const layer = state.project.layers.find((l) => l.uid === id);
+    const layer = allLayers(state.project).find((l) => l.uid === id);
     return layer ? layerValues(layer) : {};
   }
 };
@@ -296,8 +300,29 @@ function relay(layer, eventName) {
 
 // ---- layers ----
 
+// Where a uid is: { item, group } (group is the tab group holding the item, or null).
+function findEntry(id) {
+  for (const e of state.project.layers) {
+    if (e.uid === id) return { item: e, group: null };
+    if (isTabGroup(e)) for (const m of e.members) if (m.uid === id) return { item: m, group: e };
+  }
+  return null;
+}
+
 function selectedLayer() {
-  return state.project.layers.find((l) => l.uid === state.selected) || null;
+  const f = findEntry(state.selected);
+  return f ? f.item : null;
+}
+
+// The entry on the slot that holds the selection: a layer, or the tab group of a selected tab.
+function selectedTop() {
+  const f = findEntry(state.selected);
+  return f ? f.group || f.item : null;
+}
+
+// Every id in use (layers, tabs and tab groups).
+function allIds() {
+  return new Set([...state.project.layers.filter(isTabGroup).map((g) => g.id), ...allLayers(state.project).map((l) => l.id)]);
 }
 
 function snap(v, free) {
@@ -391,10 +416,9 @@ function addWebLayer() {
     return;
   }
   const { width: W, height: H } = state.project.canvas;
-  const taken = new Set(state.project.layers.map((l) => l.id));
   const layer = {
     uid: uid(),
-    id: layerIdFor("web", taken),
+    id: layerIdFor("web", allIds()),
     url,
     x: 0, y: 0, width: Math.min(SLOTS.M.width, W), height: Math.min(SLOTS.M.height, H),
     opacity: 1,
@@ -413,7 +437,7 @@ function addWebLayer() {
 function addLayer(key) {
   const w = state.widgets.get(key);
   const { width: W, height: H } = state.project.canvas;
-  const taken = new Set(state.project.layers.map((l) => l.id));
+  const taken = allIds();
   const width = Math.min(SLOTS.M.width, W), height = Math.min(SLOTS.M.height, H);
   const right = state.project.layers.reduce((m, l) => Math.max(m, l.x + l.width), 0);
   const x = right + GRID + width <= W ? (right ? right + GRID : 0) : 0;
@@ -446,10 +470,107 @@ function moveLayer(layer, step) {
 }
 
 function removeLayer(layer) {
-  state.project.layers = state.project.layers.filter((l) => l !== layer);
+  const f = findEntry(layer.uid);
+  if (f && f.group) {
+    f.group.members = f.group.members.filter((m) => m !== layer);
+    if (!f.group.members.length) state.project.layers = state.project.layers.filter((e) => e !== f.group);
+    else f.group.active = Math.min(f.group.active || 0, f.group.members.length - 1);
+  } else {
+    state.project.layers = state.project.layers.filter((l) => l !== layer);
+  }
   if (state.selected === layer.uid) state.selected = null;
   saveProject();
   renderAll();
+}
+
+// ---- tab groups ----
+// A tab group shares one place among layers (its tabs); a bar of buttons picks which one shows.
+// Its members keep their own settings; their place is the group's, without the bar.
+
+function makeGroup(layer) {
+  const list = state.project.layers;
+  const group = {
+    kind: "tabs",
+    uid: uid(),
+    id: layerIdFor("tabs", allIds()),
+    x: layer.x, y: layer.y, width: layer.width, height: layer.height,
+    opacity: layer.opacity ?? 1,
+    visible: true,
+    outside: layer.outside === true,
+    keepRatio: true,
+    position: "top",
+    align: "left",
+    buttons: "text",
+    active: 0,
+    members: [layer]
+  };
+  list.splice(list.indexOf(layer), 1, group);
+  state.selected = group.uid;
+  saveProject();
+  renderAll();
+}
+
+function joinGroup(layer, group) {
+  state.project.layers = state.project.layers.filter((l) => l !== layer);
+  group.members.push(layer);
+  group.active = group.members.length - 1;
+  state.selected = layer.uid;
+  saveProject();
+  renderAll();
+}
+
+// The layer leaves its group and stays where its tab showed, just in front of the group.
+function leaveGroup(layer, group) {
+  group.members = group.members.filter((m) => m !== layer);
+  Object.assign(layer, ComposerTabs.contentRect(group));
+  clampLayer(layer);
+  const list = state.project.layers;
+  list.splice(list.indexOf(group) + 1, 0, layer);
+  if (!group.members.length) list.splice(list.indexOf(group), 1);
+  else group.active = Math.min(group.active || 0, group.members.length - 1);
+  state.selected = layer.uid;
+  saveProject();
+  renderAll();
+}
+
+function ungroup(group) {
+  const rect = ComposerTabs.contentRect(group);
+  const members = group.members.map((m) => {
+    Object.assign(m, rect);
+    clampLayer(m);
+    return m;
+  });
+  const list = state.project.layers;
+  list.splice(list.indexOf(group), 1, ...members);
+  state.selected = null;
+  saveProject();
+  renderAll();
+}
+
+function moveMember(member, group, step) {
+  const list = group.members;
+  const i = list.indexOf(member), j = i + step;
+  if (j < 0 || j >= list.length) return;
+  const showing = list[group.active || 0];
+  list.splice(i, 1);
+  list.splice(j, 0, member);
+  group.active = Math.max(0, list.indexOf(showing));
+  saveProject();
+  renderAll();
+}
+
+function tabLabel(layer) {
+  const w = state.widgets.get(layer.widget);
+  return String(layer.label || (isWeb(layer) ? "Web page" : w ? w.info.manifest.name : layer.id));
+}
+
+// A tab's icon for the editor's bar: a built-in one, or the widget's own (a web page: a globe).
+function tabIcon(layer) {
+  if (layer.icon && layer.icon !== "widget") return { name: layer.icon };
+  if (isWeb(layer)) return { name: "globe" };
+  const w = state.widgets.get(layer.widget);
+  const own = w && w.info.manifest.preview_icon;
+  return own && w.files.has(own) ? { src: vfsUrl(layer.widget, own) } : { name: "window" };
 }
 
 // ---- rendering ----
@@ -504,39 +625,54 @@ function renderWidgets() {
 function renderLayerList() {
   const list = $("layerList");
   list.textContent = "";
-  const layers = state.project.layers;
-  for (let i = layers.length - 1; i >= 0; i--) {
-    const layer = layers[i];
-    const w = state.widgets.get(layer.widget);
+  const button = (text, title, fn) => {
+    const b = document.createElement("button");
+    b.className = "small";
+    b.textContent = text;
+    b.title = title;
+    b.onclick = (e) => { e.stopPropagation(); fn(); };
+    return b;
+  };
+  const row = (item, label, metaText, opts) => {
     const li = document.createElement("li");
-    li.classList.toggle("sel", layer.uid === state.selected);
-    li.classList.toggle("missing", !w && !isWeb(layer));
-    li.classList.toggle("hidden-layer", layer.visible === false);
-    const show = document.createElement("input");
-    show.type = "checkbox";
-    show.checked = layer.visible !== false;
-    show.title = "Show";
-    show.onchange = () => { layer.visible = show.checked; saveProject(); renderAll(); };
+    li.classList.toggle("sel", item.uid === state.selected);
+    li.classList.toggle("member", !!opts.member);
+    li.classList.toggle("missing", !!opts.missing);
+    li.classList.toggle("hidden-layer", item.visible === false);
+    if (!opts.member) {
+      const show = document.createElement("input");
+      show.type = "checkbox";
+      show.checked = item.visible !== false;
+      show.title = "Show";
+      show.onchange = () => { item.visible = show.checked; saveProject(); renderAll(); };
+      li.append(show);
+    }
     const name = document.createElement("div");
     name.className = "grow";
-    name.textContent = `${layer.id}`;
+    name.textContent = label;
     const meta = document.createElement("span");
     meta.className = "meta";
-    meta.textContent = isWeb(layer) ? `Web page ${webPageHost(layer.url)}` : w ? w.info.manifest.name : "widget not loaded";
+    meta.textContent = metaText;
     name.append(" ", meta);
-    const up = document.createElement("button");
-    up.className = "small";
-    up.textContent = "\u25b2";
-    up.title = "Bring forward";
-    up.onclick = (e) => { e.stopPropagation(); moveLayer(layer, 1); };
-    const down = document.createElement("button");
-    down.className = "small";
-    down.textContent = "\u25bc";
-    down.title = "Send backward";
-    down.onclick = (e) => { e.stopPropagation(); moveLayer(layer, -1); };
-    li.append(show, name, up, down);
-    li.onclick = (e) => { if (e.target === li || e.target === name || e.target === meta) select(layer.uid); };
+    li.append(name, button("\u25b2", opts.member ? "Earlier tab" : "Bring forward", opts.up), button("\u25bc", opts.member ? "Later tab" : "Send backward", opts.down));
+    li.onclick = (e) => { if (e.target === li || e.target === name || e.target === meta) select(item.uid); };
     list.append(li);
+  };
+  const layers = state.project.layers;
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const entry = layers[i];
+    if (isTabGroup(entry)) {
+      row(entry, entry.id, `Tab group, ${entry.members.length} tabs`, { up: () => moveLayer(entry, 1), down: () => moveLayer(entry, -1) });
+      for (const m of entry.members) {
+        const w = state.widgets.get(m.widget);
+        row(m, m.id, `tab "${tabLabel(m)}"`, { member: true, missing: !w && !isWeb(m), up: () => moveMember(m, entry, -1), down: () => moveMember(m, entry, 1) });
+      }
+      continue;
+    }
+    const w = state.widgets.get(entry.widget);
+    row(entry, entry.id, isWeb(entry) ? `Web page ${webPageHost(entry.url)}` : w ? w.info.manifest.name : "widget not loaded", {
+      missing: !w && !isWeb(entry), up: () => moveLayer(entry, 1), down: () => moveLayer(entry, -1)
+    });
   }
 }
 
@@ -544,6 +680,27 @@ function fitZoom() {
   const area = $("stageArea");
   const { width: W, height: H } = state.project.canvas;
   return Math.min((area.clientWidth - 48) / W, (area.clientHeight - 72) / H, 1);
+}
+
+function makeFrame(id) {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("allow", "autoplay");
+  frame.addEventListener("load", () => {
+    const current = allLayers(state.project).find((l) => l.uid === id);
+    if (current) relay(current, "onICUEInitialized");
+  });
+  return frame;
+}
+
+function makeGrip() {
+  const grip = document.createElement("div");
+  grip.className = "grip";
+  grip.innerHTML = '<span class="tag"></span>' + ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((h) => `<i data-h="${h}"></i>`).join("");
+  return grip;
+}
+
+function frameSrc(layer) {
+  return isWeb(layer) ? layer.url : vfsUrl(layer.widget, "index.html") + "?layer=" + encodeURIComponent(layer.uid);
 }
 
 function renderStage() {
@@ -560,38 +717,37 @@ function renderStage() {
   canvas.classList.toggle("try", state.mode === "try");
 
   const holder = $("layers");
-  const alive = new Set();
-  state.project.layers.forEach((layer, i) => {
-    const w = state.widgets.get(layer.widget);
-    if (!w && !isWeb(layer)) return;
+  const alive = new Set(), aliveGroups = new Set();
+  state.project.layers.forEach((entry, i) => {
+    if (isTabGroup(entry)) {
+      aliveGroups.add(entry.uid);
+      renderGroup(entry, i, holder, alive);
+      return;
+    }
+    const layer = entry;
+    if (!state.widgets.get(layer.widget) && !isWeb(layer)) return;
     alive.add(layer.uid);
-    let entry = state.frames.get(layer.uid);
-    const src = isWeb(layer) ? layer.url : vfsUrl(layer.widget, "index.html") + "?layer=" + encodeURIComponent(layer.uid);
-    if (!entry || entry.src !== src) {
-      if (entry) entry.el.remove();
+    let f = state.frames.get(layer.uid);
+    const src = frameSrc(layer);
+    if (!f || f.src !== src || f.parent !== "top") {
+      if (f) f.el.remove();
       const el = document.createElement("div");
       el.className = "layer";
       el.dataset.uid = layer.uid;
-      const frame = document.createElement("iframe");
-      frame.setAttribute("allow", "autoplay");
-      const key = layer.uid;
-      frame.addEventListener("load", () => {
-        const current = state.project.layers.find((l) => l.uid === key);
-        if (current) relay(current, "onICUEInitialized");
-      });
-      const grip = document.createElement("div");
-      grip.className = "grip";
-      grip.innerHTML = '<span class="tag"></span>' + ["nw", "n", "ne", "e", "se", "s", "sw", "w"].map((h) => `<i data-h="${h}"></i>`).join("");
-      el.append(frame, grip);
+      const frame = makeFrame(layer.uid);
+      el.append(frame, makeGrip());
       holder.append(el);
       frame.src = src;
-      entry = { el, frame, src };
-      state.frames.set(layer.uid, entry);
+      f = { el, frame, src, parent: "top" };
+      state.frames.set(layer.uid, f);
     }
-    placeLayer(layer, entry.el, i);
+    placeLayer(layer, f.el, i);
   });
-  for (const [id, entry] of state.frames) {
-    if (!alive.has(id)) { entry.el.remove(); state.frames.delete(id); }
+  for (const [id, f] of state.frames) {
+    if (!alive.has(id)) { f.el.remove(); state.frames.delete(id); }
+  }
+  for (const [id, g] of state.groupEls) {
+    if (!aliveGroups.has(id)) { g.el.remove(); state.groupEls.delete(id); }
   }
   let empty = $("stage").querySelector(".empty");
   if (!state.project.layers.length) {
@@ -607,6 +763,69 @@ function renderStage() {
   }
 }
 
+// A tab group on the slot: its element holds the tabs' frames, the grip and the bar. In the
+// preview, tapping a tab shows it (and selects it).
+function renderGroup(group, index, holder, alive) {
+  let g = state.groupEls.get(group.uid);
+  if (!g) {
+    const el = document.createElement("div");
+    el.className = "layer group";
+    el.dataset.uid = group.uid;
+    const members = document.createElement("div");
+    members.className = "members";
+    el.append(members, makeGrip());
+    holder.append(el);
+    g = { el, members, bar: null };
+    state.groupEls.set(group.uid, g);
+  }
+  if (g.bar) g.bar.remove();
+  const local = { ...group, x: 0, y: 0 };
+  g.bar = ComposerTabs.build(local, group.members.map((m) => ({ label: tabLabel(m), icon: tabIcon(m) })), (i) => {
+    group.active = i;
+    saveProject();
+    select(group.members[i].uid);
+    renderStage();
+  });
+  g.el.append(g.bar);
+  for (const m of group.members) {
+    if (!state.widgets.get(m.widget) && !isWeb(m)) continue;
+    alive.add(m.uid);
+    let f = state.frames.get(m.uid);
+    const src = frameSrc(m);
+    if (!f || f.src !== src || f.parent !== group.uid) {
+      if (f) f.el.remove();
+      const el = document.createElement("div");
+      el.className = "member";
+      const frame = makeFrame(m.uid);
+      el.append(frame);
+      g.members.append(el);
+      frame.src = src;
+      f = { el, frame, src, parent: group.uid };
+      state.frames.set(m.uid, f);
+    }
+  }
+  placeLayer(group, g.el, index);
+}
+
+// Where a tab group's bar and tabs go inside its element, and which tab shows.
+function placeGroupInside(group, g) {
+  const local = { ...group, x: 0, y: 0 };
+  const put = (st, r) => { st.left = r.x + "px"; st.top = r.y + "px"; st.width = r.width + "px"; st.height = r.height + "px"; };
+  const content = ComposerTabs.contentRect(local);
+  const active = Math.max(0, Math.min(group.members.length - 1, group.active || 0));
+  group.members.forEach((m, i) => {
+    const f = state.frames.get(m.uid);
+    if (!f || f.parent !== group.uid) return;
+    put(f.el.style, content);
+    f.el.style.visibility = i === active ? "visible" : "hidden";
+  });
+  if (g.bar) {
+    put(g.bar.style, ComposerTabs.barRect(local));
+    g.bar.style.setProperty("--k", "1");
+    ComposerTabs.setActive(g.bar, active);
+  }
+}
+
 function placeLayer(layer, el, index) {
   const s = el.style;
   s.left = layer.x + "px";
@@ -616,14 +835,20 @@ function placeLayer(layer, el, index) {
   s.opacity = String(layer.opacity ?? 1);
   s.zIndex = String(index + 1);
   s.display = layer.visible === false ? "none" : "";
-  el.classList.toggle("sel", layer.uid === state.selected);
-  el.querySelector(".tag").textContent = `${layer.id}  ${layer.width} x ${layer.height}`;
+  const top = selectedTop();
+  el.classList.toggle("sel", !!top && top.uid === layer.uid);
+  el.querySelector(".tag").textContent = `${layer.id}${isTabGroup(layer) ? " (tabs)" : ""}  ${layer.width} x ${layer.height}`;
+  if (isTabGroup(layer)) {
+    const g = state.groupEls.get(layer.uid);
+    if (g) placeGroupInside(layer, g);
+  }
 }
 
 function select(id) {
   state.selected = id;
   renderLayerList();
-  for (const [uidKey, entry] of state.frames) entry.el.classList.toggle("sel", uidKey === id);
+  const top = selectedTop();
+  for (const el of $("layers").querySelectorAll(":scope > .layer")) el.classList.toggle("sel", !!top && el.dataset.uid === top.uid);
   renderInspector();
 }
 
@@ -636,62 +861,44 @@ function field(label, control, wide = false) {
   return row;
 }
 
-function renderInspector() {
-  const box = $("inspector");
-  box.textContent = "";
-  const layer = selectedLayer();
-  if (!layer) {
-    box.innerHTML = '<h2>Layer</h2><p class="note">Select a layer on the slot or in the list.</p>';
-    return;
+function selectControl(options, value, onChange) {
+  const sel = document.createElement("select");
+  for (const [v, text] of options) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = text;
+    sel.append(o);
   }
-  const w = state.widgets.get(layer.widget);
-  const h2 = document.createElement("h2");
-  h2.textContent = isWeb(layer) ? "Web page" : w ? w.info.manifest.name : "Layer";
-  box.append(h2);
+  sel.value = value;
+  sel.onchange = () => onChange(sel.value);
+  return sel;
+}
 
-  if (isWeb(layer)) {
-    const url = document.createElement("input");
-    url.type = "text";
-    url.value = layer.url;
-    url.spellcheck = false;
-    url.onchange = () => {
-      const v = url.value.trim();
-      if (!webPageHost(v)) {
-        status("The address should start with http:// or https://", true);
-        url.value = layer.url;
-        return;
-      }
-      layer.url = v;
-      saveProject();
-      renderLayerList();
-      renderStage();
-    };
-    box.append(field("Address", url));
-    const note = document.createElement("p");
-    note.className = "note";
-    note.textContent = "If the page stays blank here, the site does not let other pages show it. The address's host is added to the widget's permissions.";
-    box.append(note);
-  }
-
+function idControl(entry) {
   const id = document.createElement("input");
   id.type = "text";
-  id.value = layer.id;
+  id.value = entry.id;
   id.spellcheck = false;
   id.title = "Used in the names of the layer's settings: lowercase letters and digits";
   id.onchange = () => {
     const v = id.value.trim().toLowerCase();
-    if (!/^[a-z][a-z0-9]{0,23}$/.test(v) || state.project.layers.some((l) => l !== layer && l.id === v)) {
-      status("The layer id should be lowercase letters and digits, start with a letter, and be unique.", true);
-      id.value = layer.id;
+    const taken = allIds();
+    taken.delete(entry.id);
+    if (!/^[a-z][a-z0-9]{0,23}$/.test(v) || v === "composer" || taken.has(v)) {
+      status("The id should be lowercase letters and digits, start with a letter, and be unique.", true);
+      id.value = entry.id;
       return;
     }
-    layer.id = v;
+    entry.id = v;
     saveProject();
     renderLayerList();
     renderStage();
   };
-  box.append(field("Layer id", id));
+  return id;
+}
 
+// Place, size, ratio, opacity and "Allow outside": for a layer or a tab group on the slot.
+function placeControls(box, layer) {
   const xywh = document.createElement("div");
   xywh.className = "xywh";
   for (const key of ["x", "y", "width", "height"]) {
@@ -759,6 +966,80 @@ function renderInspector() {
   opacity.oninput = () => { layer.opacity = Number(opacity.value) / 100; saveProject(); renderStage(); };
   box.append(field("Opacity", opacity));
 
+  const outside = document.createElement("input");
+  outside.type = "checkbox";
+  outside.checked = canGoOutside(layer);
+  outside.title = "On: it can stick out of the slot (the part outside is not shown), to show only a part of it";
+  outside.onchange = () => {
+    layer.outside = outside.checked;
+    clampLayer(layer); // turning it off brings it back inside
+    saveProject();
+    renderStage();
+    renderInspector();
+  };
+  box.append(field("Allow outside", outside));
+}
+
+function renderInspector() {
+  const box = $("inspector");
+  box.textContent = "";
+  const found = findEntry(state.selected);
+  if (!found) {
+    box.innerHTML = '<h2>Layer</h2><p class="note">Select a layer on the slot or in the list.</p>';
+    return;
+  }
+  if (isTabGroup(found.item)) {
+    renderGroupInspector(box, found.item);
+    return;
+  }
+  const layer = found.item, group = found.group;
+  const w = state.widgets.get(layer.widget);
+  const h2 = document.createElement("h2");
+  h2.textContent = isWeb(layer) ? "Web page" : w ? w.info.manifest.name : "Layer";
+  box.append(h2);
+
+  if (group) {
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = `A tab of the tab group "${group.id}": it takes the group's place.`;
+    box.append(note);
+    const label = document.createElement("input");
+    label.type = "text";
+    label.value = layer.label || "";
+    label.placeholder = tabLabel({ ...layer, label: "" });
+    label.onchange = () => { layer.label = label.value.trim(); saveProject(); renderLayerList(); renderStage(); };
+    box.append(field("Tab label", label));
+    const icons = [["widget", isWeb(layer) ? "Globe (web page)" : "The widget's own"], ...ComposerTabs.icons.map((n) => [n, n[0].toUpperCase() + n.slice(1)])];
+    box.append(field("Tab icon", selectControl(icons, layer.icon || "widget", (v) => { layer.icon = v; saveProject(); renderStage(); })));
+  }
+
+  if (isWeb(layer)) {
+    const url = document.createElement("input");
+    url.type = "text";
+    url.value = layer.url;
+    url.spellcheck = false;
+    url.onchange = () => {
+      const v = url.value.trim();
+      if (!webPageHost(v)) {
+        status("The address should start with http:// or https://", true);
+        url.value = layer.url;
+        return;
+      }
+      layer.url = v;
+      saveProject();
+      renderLayerList();
+      renderStage();
+    };
+    box.append(field("Address", url));
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "If the page stays blank here, the site does not let other pages show it. The address's host is added to the widget's permissions.";
+    box.append(note);
+  }
+
+  box.append(field("Layer id", idControl(layer)));
+  if (!group) placeControls(box, layer);
+
   const taps = document.createElement("input");
   taps.type = "checkbox";
   taps.checked = !!layer.interactive;
@@ -766,18 +1047,29 @@ function renderInspector() {
   taps.onchange = () => { layer.interactive = taps.checked; saveProject(); };
   box.append(field("Takes taps", taps));
 
-  const outside = document.createElement("input");
-  outside.type = "checkbox";
-  outside.checked = canGoOutside(layer);
-  outside.title = "On: the layer can stick out of the slot (the part outside is not shown), to show only a part of it";
-  outside.onchange = () => {
-    layer.outside = outside.checked;
-    clampLayer(layer); // turning it off brings the layer back inside
-    saveProject();
-    renderStage();
-    renderInspector();
-  };
-  box.append(field("Allow outside", outside));
+  // tabs: make this layer a tab group, put it in one, or take it out of its group
+  const tabs = document.createElement("div");
+  tabs.className = "row";
+  if (group) {
+    const leave = document.createElement("button");
+    leave.textContent = "Leave the tab group";
+    leave.onclick = () => leaveGroup(layer, group);
+    tabs.append(leave);
+  } else {
+    const make = document.createElement("button");
+    make.textContent = "Make a tab group";
+    make.title = "This layer becomes the first tab of a new tab group, in its place";
+    make.onclick = () => makeGroup(layer);
+    tabs.append(make);
+    const groups = state.project.layers.filter(isTabGroup);
+    if (groups.length) {
+      tabs.append(selectControl([["", "Add to tab group..."], ...groups.map((g) => [g.uid, g.id])], "", (v) => {
+        const g = groups.find((x) => x.uid === v);
+        if (g) joinGroup(layer, g);
+      }));
+    }
+  }
+  box.append(field("Tabs", tabs, true));
 
   const remove = document.createElement("button");
   remove.className = "danger";
@@ -786,6 +1078,44 @@ function renderInspector() {
   box.append(field("", remove));
 
   if (w) renderSettings(box, layer, w);
+}
+
+function renderGroupInspector(box, group) {
+  const h2 = document.createElement("h2");
+  h2.textContent = "Tab group";
+  box.append(h2);
+  box.append(field("Group id", idControl(group)));
+  placeControls(box, group);
+
+  const h = document.createElement("h2");
+  h.textContent = "Tab bar";
+  box.append(h);
+  const change = (key) => (v) => { group[key] = v; saveProject(); renderStage(); };
+  box.append(field("Place", selectControl([["top", "Top"], ["bottom", "Bottom"], ["side", "Side (a column)"]], group.position || "top", change("position"))));
+  box.append(field("Align", selectControl([["left", "Left"], ["right", "Right"]], group.align || "left", change("align"))));
+  box.append(field("Buttons", selectControl([["text", "Text"], ["icon", "Icon"], ["both", "Icon and text"], ["dots", "Dots"]], group.buttons || "text", change("buttons"))));
+  box.append(field("Starts on", selectControl(group.members.map((m, i) => [String(i), tabLabel(m)]), String(group.active || 0), (v) => {
+    group.active = Number(v);
+    saveProject();
+    renderStage();
+  })));
+  const note = document.createElement("p");
+  note.className = "note";
+  note.textContent = "Tap a tab on the slot to see it. Add more tabs from a layer's own settings (\"Add to tab group\"); set each tab's label and icon there. In iCUE, the tab last picked comes back when iCUE starts again.";
+  box.append(note);
+
+  const actions = document.createElement("div");
+  actions.className = "row";
+  const un = document.createElement("button");
+  un.textContent = "Ungroup";
+  un.title = "The tabs become layers again, in the group's place";
+  un.onclick = () => ungroup(group);
+  const remove = document.createElement("button");
+  remove.className = "danger";
+  remove.textContent = "Remove group";
+  remove.onclick = () => { if (confirm(`Remove the tab group "${group.id}" and its ${group.members.length} tabs?`)) removeLayer(group); };
+  actions.append(un, remove);
+  box.append(field("", actions, true));
 }
 
 function renderSettings(box, layer, w) {
@@ -870,12 +1200,13 @@ function renderSettings(box, layer, w) {
 let drag = null;
 
 function onPointerDown(e) {
-  if (state.mode !== "edit") return;
+  if (state.mode !== "edit" || e.target.closest(".ctab")) return; // a tab's own button picks the tab
   const el = e.target.closest(".layer");
   if (!el) { select(null); return; }
   const layer = state.project.layers.find((l) => l.uid === el.dataset.uid);
   if (!layer) return;
-  if (state.selected !== layer.uid) select(layer.uid);
+  const top = selectedTop();
+  if (!top || top.uid !== layer.uid) select(layer.uid);
   drag = { layer, handle: e.target.dataset.h || "", sx: e.clientX, sy: e.clientY, start: { x: layer.x, y: layer.y, width: layer.width, height: layer.height } };
   try { $("canvas").setPointerCapture(e.pointerId); } catch (err) { /* not a live pointer */ }
   e.preventDefault();
@@ -903,7 +1234,7 @@ function onPointerMove(e) {
     Object.assign(layer, { x: left, y: top, width: right - left, height: bottom - top });
   }
   clampLayer(layer);
-  const entry = state.frames.get(layer.uid);
+  const entry = isTabGroup(layer) ? state.groupEls.get(layer.uid) : state.frames.get(layer.uid);
   if (entry) placeLayer(layer, entry.el, state.project.layers.indexOf(layer));
   for (const input of $("inspector").querySelectorAll(".xywh input")) input.value = layer[input.dataset.key];
   const now = $("inspector").querySelector(".ratio-now");
@@ -918,7 +1249,7 @@ function onPointerUp() {
 
 function onKey(e) {
   if (state.mode !== "edit" || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
-  const layer = selectedLayer();
+  const layer = selectedTop();
   if (!layer) return;
   const step = e.shiftKey ? GRID : 1;
   const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
@@ -947,13 +1278,14 @@ function slug() {
 }
 
 function forFile(project) {
-  return { ...project, layers: project.layers.map(({ uid: _uid, ...rest }) => rest) };
+  const strip = ({ uid: _uid, ...rest }) => rest;
+  return { ...project, layers: project.layers.map((e) => (isTabGroup(e) ? { ...strip(e), members: e.members.map(strip) } : strip(e))) };
 }
 
 async function exportPackage() {
   try {
     const runtime = new Map();
-    for (const name of ["runtime.js", "runtime.css", "icon.svg"]) {
+    for (const name of RUNTIME_FILES) {
       const res = await fetch(new URL("../runtime/" + name, location.href));
       if (!res.ok) throw new Error(`could not read the runtime file ${name}`);
       runtime.set(name, new Uint8Array(await res.arrayBuffer()));
@@ -972,9 +1304,17 @@ async function exportPackage() {
 
 function setProject(project) {
   state.project = project;
-  for (const l of project.layers) {
-    l.uid = l.uid || uid();
-    l.settings = l.settings || {};
+  for (const e of project.layers) {
+    e.uid = e.uid || uid();
+    if (isTabGroup(e)) {
+      e.members = e.members || [];
+      for (const m of e.members) {
+        m.uid = m.uid || uid();
+        m.settings = m.settings || {};
+      }
+    } else {
+      e.settings = e.settings || {};
+    }
   }
   state.selected = null;
   saveProject();
@@ -986,7 +1326,7 @@ async function openProject(file) {
     const p = JSON.parse(await file.text());
     if (!p || !p.canvas || !Array.isArray(p.layers)) throw new Error("not a Widget Composer project");
     setProject({ ...newProject(), ...p });
-    const missing = p.layers.filter((l) => !state.widgets.has(l.widget));
+    const missing = allLayers(p).filter((l) => l.url === undefined && !state.widgets.has(l.widget));
     status(missing.length ? `Opened. Load these widgets too: ${[...new Set(missing.map((l) => l.widget))].join(", ")}` : "Opened.", missing.length > 0);
   } catch (e) {
     status("Cannot open: " + e.message, true);

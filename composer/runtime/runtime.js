@@ -54,6 +54,7 @@ function composerHandlers(w) {
 }
 
 function composerRelay(layer, eventName) {
+  if (layer.web) return; // a web page is not a widget: nothing to relay
   try {
     var w = composerFrame(layer).contentWindow;
     if (!w) return;

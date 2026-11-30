@@ -8,7 +8,7 @@
 // The widgets run with this page's origin, as they do together in iCUE: load only widgets you
 // trust.
 
-import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind } from "../core/compose.js";
+import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost } from "../core/compose.js";
 import { readZip, writeZip } from "../core/zip.js";
 
 const $ = (id) => document.getElementById(id);
@@ -279,6 +279,7 @@ window.composerPreview = {
 
 // Gives a layer's frame its values and calls its handler, as the composed widget's runtime does.
 function relay(layer, eventName) {
+  if (isWeb(layer)) return; // a web page is not a widget: nothing to relay
   const entry = state.frames.get(layer.uid);
   if (!entry) return;
   try {
@@ -354,6 +355,38 @@ function sizeKeepingRatio(layer, key, value) {
 
 function ratioText(layer) {
   return `${(layer.width / layer.height).toFixed(2)} : 1`;
+}
+
+// A web page layer shows a page by its address, as iCUE's own iFrame widget does.
+function isWeb(layer) {
+  return layer.url !== undefined;
+}
+
+function addWebLayer() {
+  const url = (prompt("The web page's address (as in iCUE's iFrame widget):", "http://") || "").trim();
+  if (!url) return;
+  if (!webPageHost(url)) {
+    status("The address should start with http:// or https://", true);
+    return;
+  }
+  const { width: W, height: H } = state.project.canvas;
+  const taken = new Set(state.project.layers.map((l) => l.id));
+  const layer = {
+    uid: uid(),
+    id: layerIdFor("web", taken),
+    url,
+    x: 0, y: 0, width: Math.min(SLOTS.M.width, W), height: Math.min(SLOTS.M.height, H),
+    opacity: 1,
+    interactive: true,
+    visible: true,
+    keepRatio: true,
+    settings: {}
+  };
+  clampLayer(layer);
+  state.project.layers.push(layer);
+  state.selected = layer.uid;
+  saveProject();
+  renderAll();
 }
 
 function addLayer(key) {
@@ -456,7 +489,7 @@ function renderLayerList() {
     const w = state.widgets.get(layer.widget);
     const li = document.createElement("li");
     li.classList.toggle("sel", layer.uid === state.selected);
-    li.classList.toggle("missing", !w);
+    li.classList.toggle("missing", !w && !isWeb(layer));
     li.classList.toggle("hidden-layer", layer.visible === false);
     const show = document.createElement("input");
     show.type = "checkbox";
@@ -468,7 +501,7 @@ function renderLayerList() {
     name.textContent = `${layer.id}`;
     const meta = document.createElement("span");
     meta.className = "meta";
-    meta.textContent = w ? w.info.manifest.name : "widget not loaded";
+    meta.textContent = isWeb(layer) ? `Web page ${webPageHost(layer.url)}` : w ? w.info.manifest.name : "widget not loaded";
     name.append(" ", meta);
     const up = document.createElement("button");
     up.className = "small";
@@ -509,10 +542,10 @@ function renderStage() {
   const alive = new Set();
   state.project.layers.forEach((layer, i) => {
     const w = state.widgets.get(layer.widget);
-    if (!w) return;
+    if (!w && !isWeb(layer)) return;
     alive.add(layer.uid);
     let entry = state.frames.get(layer.uid);
-    const src = vfsUrl(layer.widget, "index.html") + "?layer=" + encodeURIComponent(layer.uid);
+    const src = isWeb(layer) ? layer.url : vfsUrl(layer.widget, "index.html") + "?layer=" + encodeURIComponent(layer.uid);
     if (!entry || entry.src !== src) {
       if (entry) entry.el.remove();
       const el = document.createElement("div");
@@ -592,8 +625,32 @@ function renderInspector() {
   }
   const w = state.widgets.get(layer.widget);
   const h2 = document.createElement("h2");
-  h2.textContent = w ? w.info.manifest.name : "Layer";
+  h2.textContent = isWeb(layer) ? "Web page" : w ? w.info.manifest.name : "Layer";
   box.append(h2);
+
+  if (isWeb(layer)) {
+    const url = document.createElement("input");
+    url.type = "text";
+    url.value = layer.url;
+    url.spellcheck = false;
+    url.onchange = () => {
+      const v = url.value.trim();
+      if (!webPageHost(v)) {
+        status("The address should start with http:// or https://", true);
+        url.value = layer.url;
+        return;
+      }
+      layer.url = v;
+      saveProject();
+      renderLayerList();
+      renderStage();
+    };
+    box.append(field("Address", url));
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "If the page stays blank here, the site does not let other pages show it. The address's host is added to the widget's permissions.";
+    box.append(note);
+  }
 
   const id = document.createElement("input");
   id.type = "text";
@@ -963,6 +1020,7 @@ function wire() {
   $("loadPackage").onclick = () => $("packageInput").click();
   $("packageInput").onchange = async (e) => { await loadPackages([...e.target.files]); e.target.value = ""; };
   $("loadFolder").onclick = () => $("folderInput").click();
+  $("addWeb").onclick = addWebLayer;
   $("folderInput").onchange = async (e) => {
     try { await loadFromFolderFiles([...e.target.files]); } catch (err) { status(err.message, true); }
     e.target.value = "";

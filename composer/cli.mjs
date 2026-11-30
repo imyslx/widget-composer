@@ -4,7 +4,8 @@
 //
 // The project is the editor's layout, with "from" on each layer: a widget folder or an
 // .icuewidget package (relative paths are from the repository; %APPDATA% and the like are
-// expanded). "background": { "from": "<image or video>" } packages a background. The result goes to local/compose/<name>/ and local/compose/<name>.icuewidget,
+// expanded), or "url" for a web page layer. "background": { "from": "<image or video>" }
+// packages a background. The result goes to local/compose/<name>/ and local/compose/<name>.icuewidget,
 // outside Git, because it holds copies of the widgets it was made from.
 
 import fs from "node:fs";
@@ -45,6 +46,7 @@ const project = JSON.parse(fs.readFileSync(projectFile, "utf8"));
 
 const widgets = new Map();
 for (const layer of project.layers) {
+  if (layer.url !== undefined) continue; // a web page layer: nothing to read
   const source = resolve(layer.from);
   if (!fs.existsSync(source)) fail(`layer '${layer.id}': ${source} does not exist`);
   const files = fs.statSync(source).isDirectory() ? readFolder(source) : await readZip(fs.readFileSync(source));

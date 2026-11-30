@@ -8,6 +8,8 @@
 //     "<widget> - <group>"), and an iframe per layer,
 //   - composer/runtime.js: places the iframes and relays iCUE's data and events to the layers
 //     under their own names (see docs/phase1-probe-results.md for why the relay is needed),
+//   - web page layers: an iframe showing a page by its address, as iCUE's own iFrame widget does
+//     (the page's host is added to the manifest's permissions),
 //   - a background behind all layers: an image or video packaged with the widget
 //     (composer/background.<ext>), which the "Background" setting (iCUE's media picker, as the
 //     standard widgets have) can replace,
@@ -15,7 +17,8 @@
 //
 // Layout (the project): { id, name, author, version, description, canvas: { width, height },
 //   layers: [{ id, widget, x, y, width, height, opacity, interactive, visible, settings }] },
-//   front last. settings: { name: JS expression } replaces a setting's starting value.
+//   front last. settings: { name: JS expression } replaces a setting's starting value. A web page
+//   layer has url (http or https) instead of widget.
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -39,6 +42,36 @@ const BACKGROUND_TYPES = {
   mp4: "video", webm: "video", mkv: "video", mov: "video", m4v: "video", ogv: "video",
   png: "image", jpg: "image", jpeg: "image", gif: "image", webp: "image", bmp: "image"
 };
+
+// The host of a web page layer's address, or "" when it is not an http(s) address.
+export function webPageHost(url) {
+  try {
+    const u = new URL(String(url || ""));
+    return u.protocol === "http:" || u.protocol === "https:" ? u.hostname : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+// The manifest's "url" permission a web page layer needs. iCUE's docs want the port (in its own
+// field) for this computer's own addresses (localhost, 127.x.x.x, ::1); other hosts go without.
+function webPagePermission(url) {
+  const u = new URL(url);
+  const loopback = u.hostname === "localhost" || /^127\./.test(u.hostname) || u.hostname === "[::1]";
+  if (!loopback) return { type: "url", domain: u.hostname };
+  return { type: "url", domain: u.hostname, port: Number(u.port || (u.protocol === "https:" ? 443 : 80)) };
+}
+
+// What the composer needs from a web page layer, in the shape readWidget gives for a widget.
+function webPageInfo(layer) {
+  return {
+    files: new Map(),
+    manifest: { name: "Web Page", interactive: true, permissions: [webPagePermission(layer.url)] },
+    properties: [],
+    groups: [],
+    translation: {}
+  };
+}
 
 // The kind of a background file ("video" or "image") from its name, or "" when not supported.
 export function backgroundKind(name) {
@@ -135,7 +168,11 @@ export function checkProject(project, widgets) {
     if (layer.id === "composer") problems.push("the layer id 'composer' is kept for the composed widget's own settings");
     if (ids.has(layer.id)) problems.push(`layer id '${layer.id}' is used twice`);
     ids.add(layer.id);
-    if (!widgets.has(layer.widget)) problems.push(`layer '${layer.id}': its widget is not loaded`);
+    if (layer.url !== undefined) {
+      if (!webPageHost(layer.url)) problems.push(`layer '${layer.id}': the web page address should start with http:// or https://`);
+    } else if (!widgets.has(layer.widget)) {
+      problems.push(`layer '${layer.id}': its widget is not loaded`);
+    }
   }
   return problems;
 }
@@ -146,7 +183,7 @@ export function checkProject(project, widgets) {
 export function compose(project, widgets, runtime, background = null) {
   const problems = checkProject(project, widgets);
   if (problems.length) throw new Error(problems.join("\n"));
-  const layers = project.layers.filter((l) => l.visible !== false).map((l) => ({ ...l, info: readWidget(widgets.get(l.widget)) }));
+  const layers = project.layers.filter((l) => l.visible !== false).map((l) => ({ ...l, info: l.url !== undefined ? webPageInfo(l) : readWidget(widgets.get(l.widget)) }));
   const warnings = [];
 
   // settings: renamed per layer
@@ -274,6 +311,7 @@ export function compose(project, widgets, runtime, background = null) {
       x: l.x, y: l.y, width: l.width, height: l.height,
       opacity: l.opacity ?? 1,
       interactive: !!l.interactive,
+      web: l.url !== undefined,
       properties: l.info.properties.map((p) => p.name)
     }))
   };
@@ -293,7 +331,7 @@ export function compose(project, widgets, runtime, background = null) {
     "</head>",
     "<body>",
     '  <div id="composer-background"></div>',
-    ...layers.map((l) => `  <iframe id="layer-${l.id}" class="layer" src="layers/${l.id}/index.html" title="${escapeHtml(l.info.manifest.name || l.id)}"></iframe>`),
+    ...layers.map((l) => `  <iframe id="layer-${l.id}" class="layer" src="${l.url !== undefined ? escapeHtml(l.url) : `layers/${l.id}/index.html`}" title="${escapeHtml(l.info.manifest.name || l.id)}"${l.url !== undefined ? ' allow="autoplay; fullscreen; clipboard-write"' : ""}></iframe>`),
     '  <script id="composer-layout" type="application/json">',
     "  " + JSON.stringify(layout).replace(/</g, "\\u003c"),
     "  </script>",

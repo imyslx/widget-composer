@@ -1,6 +1,6 @@
 "use strict";
 
-// Weather icons in the style of docs/design/calendar-card-goal.svg.
+// Weather icons in the style of the card's design: thin strokes, a warm sun, cool clouds.
 // Each icon is drawn in a 32 x 32 box centered on (0, 0).
 (function () {
   const SUN = "#efce91";

@@ -1,8 +1,8 @@
 // Composer runtime: places each layer's iframe where the layout says, and relays iCUE's data and
 // events to the layers.
 //
-// What iCUE does (docs/phase1-probe-results.md): it puts iCUE, the setting values and uniqueId
-// into iframes too, but it only calls the top page's icueEvents. So this page receives the events,
+// What iCUE does (checked on iCUE 5.54 with a probe widget): it puts iCUE, the setting values and
+// uniqueId into iframes too, but it only calls the top page's icueEvents. So this page receives the events,
 // copies each layer's settings into its window under the names the layer knows (the composed
 // widget has them as "<layer id>__<name>"), gives each layer its own uniqueId, and calls the
 // layer's handlers. The layers' files are not changed.

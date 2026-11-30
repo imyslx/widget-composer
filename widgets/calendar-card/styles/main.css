@@ -1,5 +1,5 @@
 /*
- * Layout is taken from docs/design/calendar-card-goal.svg (600x300).
+ * The layout comes from a 600 x 300 design image of the card.
  * One design px equals 1/3 vmin, so the card keeps the same proportions
  * on every slot height. Comments show the design px value.
  */
@@ -229,13 +229,13 @@ body {
 /*
  * The 7-day row. Every size below is a number of --u, so a slot can swap in another set.
  *
- * Wide slots (S, L, XL) follow docs/design/calendar-card-goal.svg: --u is 1 design px and
+ * Wide slots (S, L, XL) follow the 600 x 300 design image: --u is 1 design px and
  * a column is 80 of them. The row reaches 4 px past the divider on each side. If a column
  * ever gets less than 68 design px, the row is scaled down to keep room between the days.
  *
  * Narrow slots (M and the vertical ones) show 5 days (see main.js) and put the divider at
  * 55% of the card height, which leaves room above it for a "NEXT" line later.
- * The days follow docs/design/calendar-card-m-goal.svg, where a column is 43 px wide and
+ * The days follow the design image for M, where a column is 43 px wide and
  * a day with the gap above it is 97 px tall. --u is the larger size that still fits both
  * the column width and the lower 45% of the card.
  * The row is the card content: 100vw - 48 design px of padding (16vmin) - 2 px of border.

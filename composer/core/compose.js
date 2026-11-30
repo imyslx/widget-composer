@@ -7,7 +7,7 @@
 //     (two copies of the same widget can sit side by side), the settings groups (titled
 //     "<widget> - <group>"), and an iframe per layer,
 //   - composer/runtime.js: places the iframes and relays iCUE's data and events to the layers
-//     under their own names (see docs/phase1-probe-results.md for why the relay is needed),
+//     under their own names (iCUE calls only the top page's icueEvents, see runtime.js),
 //   - web page layers: an iframe showing a page by its address, as iCUE's own iFrame widget does
 //     (the page's host is added to the manifest's permissions),
 //   - a background behind all layers: an image or video packaged with the widget

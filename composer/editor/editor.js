@@ -8,7 +8,7 @@
 // The widgets run with this page's origin, as they do together in iCUE: load only widgets you
 // trust.
 
-import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost, webPageAddress, youtubeVideo, BACKGROUND_HELP, isTabGroup, allLayers, RUNTIME_FILES } from "../core/compose.js";
+import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost, webPageAddress, youtubeVideo, isYoutubeAddress, BACKGROUND_HELP, isTabGroup, allLayers, RUNTIME_FILES } from "../core/compose.js";
 
 // tabs.js (loaded by the page as a classic script) draws the tab bars, as in the composed widget.
 const ComposerTabs = window.ComposerTabs;
@@ -1059,7 +1059,9 @@ function renderInspector() {
     note.className = "note";
     note.textContent = youtubeVideo(layer.url)
       ? "YouTube: played through a small page on this project's GitHub Pages, as iCUE's pages cannot show YouTube's player themselves (Error 153). YouTube's hosts are added to the widget's permissions."
-      : "If the page stays blank here, the site does not let other pages show it. The address's host is added to the widget's permissions.";
+      : isYoutubeAddress(layer.url)
+        ? "YouTube's site itself (its top page, search, channels) cannot be shown in another page; only its player can. Paste the address of a video, a live stream or a playlist (Share, then Copy, on YouTube)."
+        : "If the page stays blank here, the site does not let other pages show it. The address's host is added to the widget's permissions.";
     box.append(note);
   }
 

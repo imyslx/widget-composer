@@ -87,6 +87,15 @@ function seconds(text) {
   return m && text ? Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0) : 0;
 }
 
+// Whether an address is on YouTube's site at all (a video or not).
+export function isYoutubeAddress(url) {
+  try {
+    return YOUTUBE_HOSTS.test(new URL(String(url || "")).hostname.toLowerCase());
+  } catch (e) {
+    return false;
+  }
+}
+
 // The video, playlist and start of a YouTube address ({ v, list, start }), or null when the address
 // is not YouTube's. Watch pages, youtu.be, shorts, live, embed and playlist addresses all work.
 export function youtubeVideo(url) {

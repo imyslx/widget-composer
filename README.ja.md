@@ -1,9 +1,9 @@
-# Widget Composer
+# Widgets and Composer
 
 [English](README.md)
 
-CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、ウィジェットをまとめるツールと、
-iCUE 5 の HTML ウィジェットです。
+CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、iCUE 5 の HTML ウィジェットと、
+複数のウィジェットを1つにまとめるツール（Composer）です。
 
 | | 中身 |
 |---|---|

@@ -1,9 +1,9 @@
-# Widget Composer
+# Widgets and Composer
 
 [日本語](README.ja.md)
 
-A widget composer and widgets for the CORSAIR XENEON EDGE (the 2560 x 720 touch screen), made for
-iCUE 5's HTML widgets.
+iCUE 5 HTML widgets for the CORSAIR XENEON EDGE (the 2560 x 720 touch screen), and a composer that
+puts several widgets together into one.
 
 | | What it is |
 |---|---|

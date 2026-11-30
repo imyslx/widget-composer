@@ -28,6 +28,7 @@ const NOW_ICON_STROKE = 1.15; // drawn 1.75x larger, so the line is 2 px like th
 //   ?backdrop=1             draw a sample backdrop behind the card to check the glass styles
 //   ?cal=<iCal link>        read this calendar for the next event (can be given more than once)
 //   ?alert=5                chime 5 minutes before the next event (off, 0, 1, 3, 5, 10 or 15)
+//   ?highlight=edge         how the card stands out from the chime on (none, flash, edge, takeover)
 const query = new URLSearchParams(window.location.search);
 
 const BACKGROUND_STYLES = ["opaque", "balanced", "rich", "light"];
@@ -57,6 +58,16 @@ let alertTimer = null;
 let alertedStart = "";        // the start (ISO) of the event the chime was played for
 let icueReady = false;        // settings changed after this are the user's choice: play a sample
 let audio = null;
+
+// How the card stands out from the chime until the event starts ("Alert Highlight"). It moves only
+// for a few seconds with the chime; then it stays still, as a page that changes every frame costs
+// iCUE a lot of CPU.
+const HIGHLIGHT_STYLES = ["none", "flash", "edge", "takeover"];
+const BURST_MS = 5000;        // how long the moving part may take
+const PREVIEW_MS = 6000;      // how long a chosen highlight is shown as a sample
+let highlightStyle = "flash";
+let previewUntil = 0;
+let burstTimer = null;
 
 // ---- Dates ----
 
@@ -350,17 +361,76 @@ function armAlert() {
   alertTimer = setTimeout(function () {
     if (Date.now() > start + 60000) return; // woke up long after: too late to be useful
     alertedStart = key;
-    chime();
+    alertNow();
   }, Math.max(0, at - now));
+}
+
+function readHighlightStyle() {
+  const setting = query.get("highlight") || (typeof alertHighlight !== "undefined" && alertHighlight !== null ? String(alertHighlight) : "flash");
+  return HIGHLIGHT_STYLES.includes(setting) ? setting : "flash";
 }
 
 function applyAlertSettings() {
   const minutes = readAlertMinutes();
-  if (minutes === alertMinutes) return;
+  const style = readHighlightStyle();
+  if (minutes === alertMinutes && style === highlightStyle) return;
+  if (minutes !== alertMinutes) alertedStart = "";
   alertMinutes = minutes;
-  alertedStart = "";
-  if (icueReady && minutes !== null) chime(); // let the user hear it when choosing a time
-  armAlert();
+  highlightStyle = style;
+  if (icueReady && minutes !== null) previewAlert(); // let the user hear and see it when choosing
+  renderNext();
+}
+
+// The chime and the moving part of the highlight, then the still part (through renderNext).
+function alertNow() {
+  chime();
+  burst();
+  renderNext();
+}
+
+function previewAlert() {
+  previewUntil = Date.now() + PREVIEW_MS;
+  alertNow();
+  setTimeout(renderNext, PREVIEW_MS + 50);
+}
+
+function burst() {
+  const card = document.querySelector(".card");
+  card.dataset.alertStyle = highlightStyle;
+  card.classList.remove("alert-burst");
+  void card.offsetWidth; // so the animation starts again
+  card.classList.add("alert-burst");
+  if (highlightStyle === "edge") runEdgeLight();
+  clearTimeout(burstTimer);
+  burstTimer = setTimeout(function () { card.classList.remove("alert-burst"); }, BURST_MS);
+}
+
+// A light running three times around the card's edge, with a tail and a halo: dashes on the edge's
+// outline, their heads together. The outline's length is measured, so the light keeps one speed around the
+// rounded corners on every slot.
+function runEdgeLight() {
+  [["edgeHalo", 0.07], ["edgeTail", 0.16], ["edgeHead", 0.05]].forEach(function (part) {
+    const rect = document.getElementById(part[0]);
+    if (!rect.getTotalLength || !rect.animate) return;
+    const around = rect.getTotalLength();
+    const dash = around * part[1];
+    rect.style.strokeDasharray = dash + "px " + (around - dash) + "px";
+    rect.animate([{ strokeDashoffset: dash + "px" }, { strokeDashoffset: dash - around + "px" }], { duration: 1400, iterations: 3 });
+    rect.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.82 }, { opacity: 0 }], { duration: 4200, easing: "ease-in-out" });
+  });
+}
+
+// The still part: from the chime's moment (or while a sample is shown) until the event starts.
+function showAlerting(picked, now) {
+  const card = document.querySelector(".card");
+  card.dataset.alertStyle = highlightStyle;
+  const alerting = Boolean(picked) && alertMinutes !== null && highlightStyle !== "none" &&
+    (now.getTime() >= picked.event.startDate.getTime() - alertMinutes * 60000 || Date.now() < previewUntil);
+  card.classList.toggle("is-alerting", alerting);
+  if (!alerting) return;
+  document.getElementById("upNextTime").textContent = timeText(picked.event.startDate);
+  document.getElementById("upNextTitle").textContent = picked.event.title || "(no title)";
+  document.getElementById("upNextRel").textContent = untilText(picked.event.startDate - now);
 }
 
 function renderNext() {
@@ -369,9 +439,11 @@ function renderNext() {
   const set = function (id, text) { document.getElementById(id).textContent = text; };
   if (!nextSettings.show) {
     row.hidden = true;
+    showAlerting(null);
     return;
   }
   if (nextProblem) {
+    showAlerting(null);
     row.hidden = false;
     row.classList.add("is-note");
     set("nextLabel", "NEXT");
@@ -382,6 +454,7 @@ function renderNext() {
   }
   const now = new Date();
   const picked = nextData ? pickNext(nextData.events || [], now) : null;
+  showAlerting(picked, now);
   if (!picked) {
     row.hidden = true;
     return;

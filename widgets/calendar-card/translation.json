@@ -20,7 +20,12 @@
       "3 min before": "3 min before",
       "5 min before": "5 min before",
       "10 min before": "10 min before",
-      "15 min before": "15 min before"
+      "15 min before": "15 min before",
+      "Alert Highlight": "Alert Highlight",
+      "None": "None",
+      "Orange Flash": "Orange Flash",
+      "Light Around the Edge": "Light Around the Edge",
+      "Event Up Top": "Event Up Top"
     }
   },
   "ja": {
@@ -44,7 +49,12 @@
       "3 min before": "3分前",
       "5 min before": "5分前",
       "10 min before": "10分前",
-      "15 min before": "15分前"
+      "15 min before": "15分前",
+      "Alert Highlight": "通知のときの表示",
+      "None": "なし",
+      "Orange Flash": "オレンジに明滅",
+      "Light Around the Edge": "枠を光が一周",
+      "Event Up Top": "上の段に予定"
     }
   }
 }

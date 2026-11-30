@@ -12,11 +12,12 @@
   <meta name="x-icue-property" content="showNext" data-label="tr('Show Next Event')" data-type="switch" data-default="true" />
   <meta name="x-icue-property" content="calendarLinks" data-label="tr('Calendar Links (iCal)')" data-type="textfield" data-default="''" />
   <meta name="x-icue-property" content="alertBefore" data-label="tr('Event Chime')" data-type="combobox" data-values="[{'key':'off','value':tr('Off')},{'key':'0','value':tr('At Start')},{'key':'1','value':tr('1 min before')},{'key':'3','value':tr('3 min before')},{'key':'5','value':tr('5 min before')},{'key':'10','value':tr('10 min before')},{'key':'15','value':tr('15 min before')}]" data-default="'off'" />
+  <meta name="x-icue-property" content="alertHighlight" data-label="tr('Alert Highlight')" data-type="combobox" data-values="[{'key':'none','value':tr('None')},{'key':'flash','value':tr('Orange Flash')},{'key':'edge','value':tr('Light Around the Edge')},{'key':'takeover','value':tr('Event Up Top')}]" data-default="'flash'" />
   <script id="x-icue-groups" type="application/json">
   [
     {
       "title": "tr('Calendar Card')",
-      "properties": ["weatherLocation", "temperatureUnit", "backgroundStyle", "showNext", "calendarLinks", "alertBefore"],
+      "properties": ["weatherLocation", "temperatureUnit", "backgroundStyle", "showNext", "calendarLinks", "alertBefore", "alertHighlight"],
       "info": "tr('Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.')"
     }
   ]
@@ -24,6 +25,7 @@
 </head>
 <body>
   <main class="card">
+    <div class="alert-flash" aria-hidden="true"></div>
     <section class="top">
       <div class="today-block">
         <div class="label">CALENDAR</div>
@@ -40,6 +42,14 @@
         <div class="now-temp" id="nowTemp"></div>
         <div class="now-range" id="nowRange"></div>
       </div>
+      <div class="up-next" aria-hidden="true">
+        <div class="label up-next-label">UP NEXT</div>
+        <div class="up-next-row">
+          <div class="up-next-time" id="upNextTime"></div>
+          <div class="up-next-rel" id="upNextRel"></div>
+        </div>
+        <div class="up-next-title" id="upNextTitle"></div>
+      </div>
     </section>
     <section class="bottom">
       <div class="next" id="next" hidden="hidden">
@@ -51,6 +61,13 @@
       <div class="divider"></div>
       <ol class="week" id="week"></ol>
     </section>
+    <svg class="alert-edge" aria-hidden="true">
+      <rect class="edge-glow" />
+      <rect class="edge-ring" />
+      <rect class="edge-light edge-halo" id="edgeHalo" />
+      <rect class="edge-light edge-tail" id="edgeTail" />
+      <rect class="edge-light edge-head" id="edgeHead" />
+    </svg>
   </main>
   <script src="scripts/icons.js"></script>
   <script src="scripts/main.js"></script>

@@ -27,6 +27,7 @@ const NOW_ICON_STROKE = 1.15; // drawn 1.75x larger, so the line is 2 px like th
 //   ?bg=balanced            use this background style instead of the Background Style setting
 //   ?backdrop=1             draw a sample backdrop behind the card to check the glass styles
 //   ?cal=<iCal link>        read this calendar for the next event (can be given more than once)
+//   ?alert=5                chime 5 minutes before the next event (off, 0, 1, 3, 5, 10 or 15)
 const query = new URLSearchParams(window.location.search);
 
 const BACKGROUND_STYLES = ["opaque", "balanced", "rich", "light"];
@@ -48,6 +49,14 @@ let nextData = null;          // { events, errors } from the companion
 let nextProblem = "";         // a note to show instead of an event
 let nextTimer = null;
 let nextSeq = 0;
+
+// The chime before the next event: a short two-note "pi-ron", made with Web Audio (no sound files).
+const ALERT_CHOICES = ["off", "0", "1", "3", "5", "10", "15"];
+let alertMinutes = null;      // minutes before the event; null when the chime is off
+let alertTimer = null;
+let alertedStart = "";        // the start (ISO) of the event the chime was played for
+let icueReady = false;        // settings changed after this are the user's choice: play a sample
+let audio = null;
 
 // ---- Dates ----
 
@@ -274,7 +283,88 @@ function pickNext(events, now) {
   return null;
 }
 
+// ---- The chime before the next event ----
+
+function readAlertMinutes() {
+  const setting = query.get("alert") || (typeof alertBefore !== "undefined" && alertBefore !== null ? String(alertBefore) : "off");
+  return ALERT_CHOICES.includes(setting) && setting !== "off" ? Number(setting) : null;
+}
+
+function audioContext() {
+  if (!audio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      audio = new AC();
+    } catch (e) {
+      return null;
+    }
+  }
+  if (audio.state === "suspended") audio.resume().catch(function () {});
+  return audio;
+}
+
+// The chime into `ctx` (an AudioContext, or an OfflineAudioContext to check it), from `t0`: B5 then
+// E6, a fourth up, each a sine with a little of its octave and twelfth for a bell-like tone.
+function chimeInto(ctx, t0) {
+  const out = ctx.createGain();
+  out.gain.value = 0.3;
+  out.connect(ctx.destination);
+  [[987.77, 0, 0.4], [1318.51, 0.13, 1.2]].forEach(function (note) {
+    const freq = note[0], start = t0 + note[1], length = note[2];
+    [[1, 1], [2, 0.16], [3, 0.04]].forEach(function (partial) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq * partial[0];
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(partial[1], start + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + length / partial[0]);
+      osc.connect(gain);
+      gain.connect(out);
+      osc.start(start);
+      osc.stop(start + length + 0.05);
+    });
+  });
+  return t0 + 0.13 + 1.25;
+}
+
+function chime() {
+  const ctx = audioContext();
+  if (ctx) chimeInto(ctx, ctx.currentTime + 0.05);
+}
+
+// Sets the timer for the next event's chime. Called with every render of the next event, so a
+// moved event, a new next event or a changed setting is picked up. A moment already passed (the
+// card started late, or the PC was asleep) is not chimed for afterwards.
+function armAlert() {
+  clearTimeout(alertTimer);
+  if (alertMinutes === null || !nextSettings.show || !nextData) return;
+  const now = Date.now();
+  const picked = pickNext(nextData.events || [], new Date(now));
+  if (!picked) return;
+  const start = picked.event.startDate.getTime();
+  const key = picked.event.startDate.toISOString();
+  const at = start - alertMinutes * 60000;
+  if (key === alertedStart || at < now - 1000) return;
+  alertTimer = setTimeout(function () {
+    if (Date.now() > start + 60000) return; // woke up long after: too late to be useful
+    alertedStart = key;
+    chime();
+  }, Math.max(0, at - now));
+}
+
+function applyAlertSettings() {
+  const minutes = readAlertMinutes();
+  if (minutes === alertMinutes) return;
+  alertMinutes = minutes;
+  alertedStart = "";
+  if (icueReady && minutes !== null) chime(); // let the user hear it when choosing a time
+  armAlert();
+}
+
 function renderNext() {
+  armAlert();
   const row = document.getElementById("next");
   const set = function (id, text) { document.getElementById(id).textContent = text; };
   if (!nextSettings.show) {
@@ -397,6 +487,7 @@ function onIcueDataUpdated() {
   applyBackgroundStyle();
   applySettings();
   applyNextSettings();
+  applyAlertSettings();
 }
 
 function onIcueInitialized() {
@@ -404,6 +495,8 @@ function onIcueInitialized() {
   render();
   applySettings();
   applyNextSettings();
+  applyAlertSettings();
+  icueReady = true;
 }
 
 // iCUE provides an `icueEvents` binding that is not a window property, so assign to the
@@ -422,6 +515,11 @@ applyBackgroundStyle();
 render();
 applySettings();
 applyNextSettings();
+applyAlertSettings();
 setInterval(renderIfDateChanged, 60 * 1000);
 setInterval(renderNext, 30 * 1000); // "in 25 min" moves on, and a started event gives way
 narrowSlot.addEventListener("change", render);
+// A tap lets the card play sound, where the host asks for one first.
+document.addEventListener("pointerdown", function () {
+  if (alertMinutes !== null) audioContext();
+});

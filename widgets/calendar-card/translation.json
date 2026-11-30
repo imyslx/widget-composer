@@ -12,7 +12,15 @@
       "Light": "Light",
       "Show Next Event": "Show Next Event",
       "Calendar Links (iCal)": "Calendar Links (iCal)",
-      "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.": "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC."
+      "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.": "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.",
+      "Event Chime": "Event Chime",
+      "Off": "Off",
+      "At Start": "At Start",
+      "1 min before": "1 min before",
+      "3 min before": "3 min before",
+      "5 min before": "5 min before",
+      "10 min before": "10 min before",
+      "15 min before": "15 min before"
     }
   },
   "ja": {
@@ -28,7 +36,15 @@
       "Light": "ライト",
       "Show Next Event": "次の予定を表示",
       "Calendar Links (iCal)": "カレンダーのリンク（iCal）",
-      "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.": "天気データ：Open-Meteo.com。次の予定の表示には、この PC でカレンダーの companion を動かす必要があります。"
+      "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.": "天気データ：Open-Meteo.com。次の予定の表示には、この PC でカレンダーの companion を動かす必要があります。",
+      "Event Chime": "予定の通知音",
+      "Off": "オフ",
+      "At Start": "開始時",
+      "1 min before": "1分前",
+      "3 min before": "3分前",
+      "5 min before": "5分前",
+      "10 min before": "10分前",
+      "15 min before": "15分前"
     }
   }
 }

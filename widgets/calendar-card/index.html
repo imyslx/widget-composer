@@ -11,11 +11,12 @@
   <meta name="x-icue-property" content="backgroundStyle" data-label="tr('Background Style')" data-type="combobox" data-values="[{'key':'opaque','value':tr('Opaque')},{'key':'balanced','value':tr('Balanced')},{'key':'rich','value':tr('Rich')},{'key':'light','value':tr('Light')}]" data-default="'opaque'" />
   <meta name="x-icue-property" content="showNext" data-label="tr('Show Next Event')" data-type="switch" data-default="true" />
   <meta name="x-icue-property" content="calendarLinks" data-label="tr('Calendar Links (iCal)')" data-type="textfield" data-default="''" />
+  <meta name="x-icue-property" content="alertBefore" data-label="tr('Event Chime')" data-type="combobox" data-values="[{'key':'off','value':tr('Off')},{'key':'0','value':tr('At Start')},{'key':'1','value':tr('1 min before')},{'key':'3','value':tr('3 min before')},{'key':'5','value':tr('5 min before')},{'key':'10','value':tr('10 min before')},{'key':'15','value':tr('15 min before')}]" data-default="'off'" />
   <script id="x-icue-groups" type="application/json">
   [
     {
       "title": "tr('Calendar Card')",
-      "properties": ["weatherLocation", "temperatureUnit", "backgroundStyle", "showNext", "calendarLinks"],
+      "properties": ["weatherLocation", "temperatureUnit", "backgroundStyle", "showNext", "calendarLinks", "alertBefore"],
       "info": "tr('Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.')"
     }
   ]

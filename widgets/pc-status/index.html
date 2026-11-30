@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tr('PC Status')</title>
+  <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <meta name="x-icue-property" content="backgroundStyle" data-label="tr('Background Style')" data-type="combobox" data-values="[{'key':'opaque','value':tr('Opaque')},{'key':'balanced','value':tr('Balanced')},{'key':'rich','value':tr('Rich')},{'key':'light','value':tr('Light')}]" data-default="'opaque'" />
+  <script id="x-icue-groups" type="application/json">
+  [
+    {
+      "title": "tr('PC Status')",
+      "properties": ["backgroundStyle"],
+      "info": "tr('From the sensors iCUE reads on this PC.')"
+    }
+  ]
+  </script>
+</head>
+<body>
+  <main class="card">
+    <div class="bar">
+      <div class="label">PC STATUS</div>
+      <div class="devices" id="devices"></div>
+    </div>
+    <section class="grid">
+      <article class="tile">
+        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon class="spark-area" id="cpuArea" /><polyline class="spark-line" id="cpuLine" /></svg>
+        <div class="tile-name">CPU</div>
+        <div class="tile-main"><span class="num" id="cpuMain"></span><span class="unit" id="cpuUnit"></span></div>
+        <div class="tile-sub" id="cpuSub"></div>
+      </article>
+      <article class="tile">
+        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon class="spark-area" id="memArea" /><polyline class="spark-line" id="memLine" /></svg>
+        <div class="tile-name">MEMORY</div>
+        <div class="tile-main"><span class="num" id="memMain"></span><span class="unit" id="memUnit"></span></div>
+        <div class="tile-sub" id="memSub"></div>
+      </article>
+      <article class="tile">
+        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon class="spark-area" id="fansArea" /><polyline class="spark-line" id="fansLine" /></svg>
+        <div class="tile-name">CPU FAN</div>
+        <div class="tile-main"><span class="num" id="fansMain"></span><span class="unit" id="fansUnit"></span></div>
+        <div class="tile-sub" id="fansSub"></div>
+      </article>
+      <article class="tile">
+        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon class="spark-area" id="gpuArea" /><polyline class="spark-line" id="gpuLine" /></svg>
+        <div class="tile-name">GPU</div>
+        <div class="tile-main"><span class="num" id="gpuMain"></span><span class="unit" id="gpuUnit"></span></div>
+        <div class="tile-sub" id="gpuSub"></div>
+      </article>
+      <article class="tile">
+        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon class="spark-area" id="fpsArea" /><polyline class="spark-line" id="fpsLine" /></svg>
+        <div class="tile-name">FPS</div>
+        <div class="tile-main"><span class="num" id="fpsMain"></span><span class="unit" id="fpsUnit"></span></div>
+        <div class="tile-sub" id="fpsSub"></div>
+      </article>
+      <article class="tile">
+        <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon class="spark-area" id="vramArea" /><polyline class="spark-line" id="vramLine" /></svg>
+        <div class="tile-name">VRAM</div>
+        <div class="tile-main"><span class="num" id="vramMain"></span><span class="unit" id="vramUnit"></span></div>
+        <div class="tile-sub" id="vramSub"></div>
+      </article>
+    </section>
+  </main>
+  <script src="scripts/sensors.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>

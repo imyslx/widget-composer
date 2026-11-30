@@ -1,0 +1,24 @@
+{
+  "en": {
+    "translation": {
+      "PC Status": "PC Status",
+      "Background Style": "Background Style",
+      "Opaque": "Opaque",
+      "Balanced": "Balanced",
+      "Rich": "Rich",
+      "Light": "Light",
+      "From the sensors iCUE reads on this PC.": "From the sensors iCUE reads on this PC."
+    }
+  },
+  "ja": {
+    "translation": {
+      "PC Status": "PC Status",
+      "Background Style": "背景のスタイル",
+      "Opaque": "不透明",
+      "Balanced": "バランス",
+      "Rich": "リッチ",
+      "Light": "ライト",
+      "From the sensors iCUE reads on this PC.": "iCUE がこの PC で読んでいるセンサーの値を出します。"
+    }
+  }
+}

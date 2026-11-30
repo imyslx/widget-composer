@@ -1,0 +1,241 @@
+/*
+ * PC Status. The colors, the background styles and the card itself are the Calendar Card's, so
+ * the two look alike side by side. One design px (--u) is 1/3 vmin, as on the Calendar Card, but
+ * no more than the width allows for three tiles of about 100 design px.
+ */
+
+:root {
+  --divider: rgba(183, 208, 222, 0.2);
+
+  --text-strong: #f5f8fc;
+  --text-main: #e3edf5;
+  --text-sub: #aabecb;
+  --text-label: #98aebd;
+  --text-date: #eef5fa;
+
+  --today: #94d8e9;
+
+  --u: min(calc(1vmin / 3), calc((100vw - 2px) / 372)); /* 1 design px */
+}
+
+/*
+ * Background styles (the "Background Style" setting).
+ * Glass values follow the comparison sheet: Balanced uses its sample CSS as is,
+ * Light is clearer and softer, Rich adds blur, edge, reflection and its own glow.
+ * The blur only affects what is drawn inside this page. On the device the iCUE background
+ * shows through the card but is not blurred (checked on iCUE 5.54).
+ */
+:root,
+:root[data-bg="opaque"] {
+  --card-bg: linear-gradient(to bottom right, #263b46, #111d27);
+  --card-border: rgba(100, 125, 138, 0.5);
+  --card-shadow: none;
+  --card-filter: none;
+}
+
+:root[data-bg="balanced"] {
+  --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(18, 28, 40, 0.38) 100%);
+  --card-border: rgba(255, 255, 255, 0.10);
+  --card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  --card-filter: blur(18px) saturate(145%);
+}
+
+:root[data-bg="rich"] {
+  --card-bg:
+    radial-gradient(ellipse 45% 38% at 50% 0%, rgba(255, 255, 255, 0.16), transparent 100%),
+    radial-gradient(ellipse 40% 55% at 0% 100%, rgba(70, 205, 225, 0.16), transparent 100%),
+    radial-gradient(ellipse 40% 55% at 100% 100%, rgba(150, 95, 235, 0.18), transparent 100%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(14, 22, 34, 0.58) 100%);
+  --card-border: rgba(255, 255, 255, 0.15);
+  --card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+    inset 0 calc(var(--u) * -24) calc(var(--u) * 48) rgba(0, 0, 0, 0.22);
+  --card-filter: blur(26px) saturate(165%);
+}
+
+:root[data-bg="light"] {
+  --card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(18, 28, 40, 0.16) 100%);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  --card-filter: blur(10px) saturate(125%);
+}
+
+/* Browser check only (?backdrop=1): something behind the card to see the glass against. */
+:root[data-backdrop] body {
+  background:
+    linear-gradient(115deg, transparent 46%, rgba(140, 240, 255, 0.35) 47%, transparent 49%),
+    linear-gradient(115deg, transparent 63%, rgba(200, 160, 255, 0.30) 64%, transparent 66%),
+    radial-gradient(40% 70% at 80% 0%, rgba(60, 210, 230, 0.55), transparent 70%),
+    radial-gradient(35% 60% at 95% 100%, rgba(150, 80, 230, 0.55), transparent 70%),
+    radial-gradient(30% 60% at 5% 90%, rgba(30, 150, 200, 0.40), transparent 70%),
+    #081220;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: var(--text-main);
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--u) * 14) calc(var(--u) * 24) calc(var(--u) * 14);
+  border: 1px solid var(--card-border);
+  border-radius: calc(var(--u) * 18);
+  position: relative;
+  background: var(--card-bg);
+  box-shadow: var(--card-shadow);
+  -webkit-backdrop-filter: var(--card-filter);
+  backdrop-filter: var(--card-filter);
+}
+
+/* ---- The bar: the label and which CPU and GPU ---- */
+
+.bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--u) * 12);
+}
+
+.label {
+  font-size: calc(var(--u) * 10);
+  line-height: 1;
+  letter-spacing: 0.3em;
+  color: var(--text-label);
+}
+
+.devices {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(var(--u) * 10);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: var(--text-label);
+}
+
+/* ---- The six tiles ---- */
+
+.grid {
+  /* the room inside one tile: the card less its padding (48) and the two gaps (20), by three,
+     less the tile's own padding (26). Numbers and lines get smaller only when this is short. */
+  --tile-inner: calc((100vw - 2px - var(--u) * 68) / 3 - var(--u) * 26);
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 10);
+  margin-top: calc(var(--u) * 10);
+}
+
+.tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 11) calc(var(--u) * 13);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: calc(var(--u) * 12);
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.tile-name {
+  font-size: calc(var(--u) * 10);
+  line-height: 1;
+  letter-spacing: 0.22em;
+  color: var(--text-label);
+}
+
+/* The number and its line sit in the middle of what the tile's lower part (the line of the last
+   minute) leaves; where the tile is short, that space gives way first. */
+.tile::after {
+  content: "";
+  flex: 0 1 36%;
+}
+
+.tile > * {
+  flex-shrink: 0;
+}
+
+.tile-main {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 4);
+  margin-top: auto;
+  padding-top: calc(var(--u) * 8);
+  white-space: nowrap;
+}
+
+.num {
+  font-size: min(calc(var(--u) * 40), calc(var(--tile-inner) / 3.2));
+  font-weight: 200;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+
+.unit {
+  font-size: min(calc(var(--u) * 14), calc(var(--tile-inner) / 9));
+  color: var(--text-sub);
+}
+
+.tile-sub {
+  margin-top: calc(var(--u) * 6);
+  margin-bottom: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: min(calc(var(--u) * 12), calc(var(--tile-inner) / 11));
+  font-variant-numeric: tabular-nums;
+  color: var(--text-sub);
+}
+
+/* The last minute, behind the numbers: a line with a soft fill under it. */
+.spark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 100%;
+  height: 46%;
+  overflow: visible;
+}
+
+.spark-line {
+  fill: none;
+  stroke: var(--today);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+
+.spark-area {
+  fill: var(--today);
+  opacity: 0.1;
+}
+
+/* Before the sensors answer (or when iCUE has none to give). */
+.card.is-waiting .tile-sub:empty::before {
+  content: "waiting for iCUE's sensors";
+}

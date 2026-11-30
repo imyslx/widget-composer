@@ -1,0 +1,26 @@
+{
+  "author": "imyslx",
+  "id": "io.github.imyslx.pcstatus",
+  "name": "PC Status",
+  "description": "CPU, memory, fan, GPU, FPS and video memory at a glance, from iCUE's sensors",
+  "version": "0.1.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.45",
+  "min_framework_version": "1.4.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd",
+      "features": [
+        "sensor-screen"
+      ]
+    }
+  ],
+  "required_plugins": [
+    "widgetbuilder.sensorsdataprovider:Sensors:1.0"
+  ]
+}

@@ -8,7 +8,7 @@
 // The widgets run with this page's origin, as they do together in iCUE: load only widgets you
 // trust.
 
-import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost } from "../core/compose.js";
+import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost, BACKGROUND_HELP } from "../core/compose.js";
 import { readZip, writeZip } from "../core/zip.js";
 
 const $ = (id) => document.getElementById(id);
@@ -923,7 +923,9 @@ async function exportPackage() {
       runtime.set(name, new Uint8Array(await res.arrayBuffer()));
     }
     const widgets = new Map([...state.widgets].map(([key, w]) => [key, w.files]));
-    const background = state.background && state.project.backgroundExport !== false ? state.background : null;
+    // a background iCUE's widgets cannot play (an mp4) is only shown here
+    const bg = state.background;
+    const background = bg && backgroundKind(bg.name) && state.project.backgroundExport !== false ? bg : null;
     const { files, warnings } = compose(forFile(state.project), widgets, runtime, background);
     download(new Blob([writeZip(files)], { type: "application/zip" }), `${slug()}.icuewidget`);
     status([`Exported ${slug()}.icuewidget (${files.size} files). Import it into iCUE and place it on a ${$("pSlot").value} slot.`, ...warnings].join("\n"));
@@ -968,7 +970,7 @@ function showBackdrop() {
   if (!bg) return;
   const url = URL.createObjectURL(new Blob([bg.bytes], { type: bg.type || "" }));
   let el;
-  if (backgroundKind(bg.name) === "video") {
+  if (backgroundKind(bg.name) === "video" || /^video\//.test(bg.type || "")) {
     el = document.createElement("video");
     Object.assign(el, { src: url, autoplay: true, loop: true, muted: true, playsInline: true });
   } else {
@@ -980,14 +982,15 @@ function showBackdrop() {
 
 function renderBackdropInfo() {
   const bg = state.background;
-  $("backdropInfo").textContent = bg ? `${bg.name} (${(bg.bytes.length / 1048576).toFixed(1)} MB)` : "None";
+  const usable = !bg || !!backgroundKind(bg.name);
+  $("backdropInfo").textContent = bg ? `${bg.name} (${(bg.bytes.length / 1048576).toFixed(1)} MB)${usable ? "" : ": shown here only, not packaged (iCUE's widgets play only WebM video, VP8 or VP9)"}` : "None";
   $("backdropExport").checked = state.project.backgroundExport !== false;
-  $("backdropExport").disabled = !bg;
+  $("backdropExport").disabled = !bg || !usable;
 }
 
 async function setBackdrop(file) {
-  if (file && !backgroundKind(file.name)) {
-    status(`${file.name}: use an image (png, jpg, gif, webp, bmp) or a video (mp4, webm, mkv, mov)`, true);
+  if (file && !/^(image|video)\//.test(file.type) && !backgroundKind(file.name)) {
+    status(`${file.name}: use ${BACKGROUND_HELP}`, true);
     return;
   }
   state.background = file ? { name: file.name, type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) } : null;

@@ -38,10 +38,14 @@ const LAYER_ID_RE = /^[a-z][a-z0-9]{0,23}$/;
 // is not a layer id, so the name never clashes with a layer's settings.
 const BACKGROUND_SETTING = "composer__background";
 const BACKGROUND_KEY = "Composer Background";
+// iCUE's widgets play video only in VP8 or VP9 (its media picker says so, and an H.264 mp4 does not
+// play in a widget, while iCUE's own screen background does play it). So a packaged video must
+// be WebM.
 const BACKGROUND_TYPES = {
-  mp4: "video", webm: "video", mkv: "video", mov: "video", m4v: "video", ogv: "video",
+  webm: "video",
   png: "image", jpg: "image", jpeg: "image", gif: "image", webp: "image", bmp: "image"
 };
+export const BACKGROUND_HELP = "an image (png, jpg, gif, webp, bmp) or a WebM video (VP8 or VP9; iCUE's widgets cannot play an H.264 mp4, so convert it to WebM first)";
 
 // The host of a web page layer's address, or "" when it is not an http(s) address.
 export function webPageHost(url) {
@@ -216,7 +220,7 @@ export function compose(project, widgets, runtime, background = null) {
     }
   }
   // the composed widget's background setting comes first
-  metas.unshift(`<meta name="x-icue-property" content="${BACKGROUND_SETTING}" data-label="tr('${BACKGROUND_KEY}')" data-type="media-selector" data-filters="['*.mp4', '*.webm', '*.mkv', '*.gif', '*.png', '*.jpg', '*.jpeg', '*.bmp']" />`);
+  metas.unshift(`<meta name="x-icue-property" content="${BACKGROUND_SETTING}" data-label="tr('${BACKGROUND_KEY}')" data-type="media-selector" data-filters="['*.webm', '*.gif', '*.png', '*.jpg', '*.jpeg', '*.bmp']" />`);
   groups.unshift({ title: `tr('${BACKGROUND_KEY}')`, properties: [BACKGROUND_SETTING] });
   const groupsJson = JSON.stringify(groups, null, 2);
   if (/[&<>]/.test(groupsJson)) throw new Error("a settings group contains & < or >, which iCUE's settings reader rejects");
@@ -297,7 +301,7 @@ export function compose(project, widgets, runtime, background = null) {
   let packaged = null;
   if (background && background.bytes && background.bytes.length) {
     const ext = String(background.name || "").split(".").pop().toLowerCase();
-    if (!BACKGROUND_TYPES[ext]) throw new Error(`the background '${background.name}' is not an image or video iCUE can show`);
+    if (!BACKGROUND_TYPES[ext]) throw new Error(`the background '${background.name}' cannot be shown in a widget: use ${BACKGROUND_HELP}`);
     packaged = { src: `composer/background.${ext}`, kind: BACKGROUND_TYPES[ext] };
     if (background.bytes.length > 100 * 1024 * 1024) warnings.push(`the background is ${Math.round(background.bytes.length / 1048576)} MB, so the package is large`);
   }

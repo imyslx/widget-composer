@@ -1,0 +1,27 @@
+{
+  "author": "imyslx",
+  "id": "io.github.imyslx.nowplaying",
+  "name": "Now Playing",
+  "description": "What plays on this PC, with its picture and buttons to play, pause and skip",
+  "version": "0.1.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.45",
+  "min_framework_version": "1.4.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd",
+      "features": [
+        "sensor-screen"
+      ]
+    }
+  ],
+  "interactive": true,
+  "required_plugins": [
+    "widgetbuilder.mediadataprovider:Media:1.0"
+  ]
+}

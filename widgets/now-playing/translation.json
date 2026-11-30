@@ -1,0 +1,24 @@
+{
+  "en": {
+    "translation": {
+      "Now Playing": "Now Playing",
+      "Background Style": "Background Style",
+      "Opaque": "Opaque",
+      "Balanced": "Balanced",
+      "Rich": "Rich",
+      "Light": "Light",
+      "What plays on this PC (in a browser or a music app), with buttons to work it.": "What plays on this PC (in a browser or a music app), with buttons to work it."
+    }
+  },
+  "ja": {
+    "translation": {
+      "Now Playing": "Now Playing",
+      "Background Style": "背景のスタイル",
+      "Opaque": "不透明",
+      "Balanced": "バランス",
+      "Rich": "リッチ",
+      "Light": "ライト",
+      "What plays on this PC (in a browser or a music app), with buttons to work it.": "この PC で流れている曲（ブラウザや音楽アプリ）を出し、ボタンで操作します。"
+    }
+  }
+}

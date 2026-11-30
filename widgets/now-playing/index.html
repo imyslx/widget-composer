@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tr('Now Playing')</title>
+  <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles/main.css" />
+  <meta name="x-icue-property" content="backgroundStyle" data-label="tr('Background Style')" data-type="combobox" data-values="[{'key':'opaque','value':tr('Opaque')},{'key':'balanced','value':tr('Balanced')},{'key':'rich','value':tr('Rich')},{'key':'light','value':tr('Light')}]" data-default="'opaque'" />
+  <script id="x-icue-groups" type="application/json">
+  [
+    {
+      "title": "tr('Now Playing')",
+      "properties": ["backgroundStyle"],
+      "info": "tr('What plays on this PC (in a browser or a music app), with buttons to work it.')"
+    }
+  ]
+  </script>
+</head>
+<body>
+  <main class="card">
+    <img class="backdrop" id="backdrop" alt="" aria-hidden="true" />
+    <div class="art">
+      <img id="art" alt="" />
+      <svg class="art-empty" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12" /><circle cx="6" cy="18" r="3" /><circle cx="17" cy="16" r="3" /></svg>
+    </div>
+    <section class="info">
+      <div class="label">NOW PLAYING</div>
+      <div class="title" id="title"></div>
+      <div class="artist" id="artist"></div>
+      <div class="controls">
+        <button type="button" id="prev" aria-label="Previous">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M18 6v12l-8.5-6z" /><rect class="fill" x="6" y="6" width="2.2" height="12" rx="1" /></svg>
+        </button>
+        <button type="button" id="play" class="play" aria-label="Play">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M8 5.5v13l10.5-6.5z" /></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="6.5" y="5.5" width="3.6" height="13" rx="1.2" /><rect class="fill" x="13.9" y="5.5" width="3.6" height="13" rx="1.2" /></svg>
+        </button>
+        <button type="button" id="next" aria-label="Next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M6 6v12l8.5-6z" /><rect class="fill" x="15.8" y="6" width="2.2" height="12" rx="1" /></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+  <script src="scripts/media.js"></script>
+  <script src="scripts/main.js"></script>
+</body>
+</html>

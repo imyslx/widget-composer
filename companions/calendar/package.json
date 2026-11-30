@@ -1,0 +1,16 @@
+{
+  "name": "widget-composer-calendar-companion",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reads iCal calendar links for the Calendar Card widget and serves the coming events on this computer only",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node check.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ical.js": "2.2.1"
+  }
+}

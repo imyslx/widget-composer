@@ -6,6 +6,9 @@
 // expanded (events.mjs).
 //
 //   GET /events?cal=<iCal link>&cal=<iCal link>...   ->  { now, events: [...], errors: [...] }
+//   GET /system                                       ->  { memory: { total, free } } in bytes,
+//                                                         for the PC Status card (iCUE's sensors
+//                                                         do not give widgets the memory in use)
 //   GET /                                             ->  what is running
 //
 // It listens on this computer only (127.0.0.1), answers only iCUE's widgets (pages from file://)
@@ -17,11 +20,12 @@
 // time you sign in to Windows, with no window: node autostart.mjs on
 
 import http from "node:http";
+import os from "node:os";
 import { eventsBetween } from "./events.mjs";
 
 const PORT = Number(process.env.CALENDAR_COMPANION_PORT) || 47615;
 const HOST = "127.0.0.1";
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const CACHE_MS = 5 * 60 * 1000;    // a calendar is read again after this long
 const TIMEOUT_MS = 15000;
 const MAX_CALENDARS = 10;
@@ -133,6 +137,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${HOST}:${PORT}`);
   try {
     if (url.pathname === "/events") await events(url, origin, res);
+    // free is what Windows can still give programs (its "available"); in use = total - free
+    else if (url.pathname === "/system") send(res, 200, { memory: { total: os.totalmem(), free: os.freemem() } }, origin);
     else if (url.pathname === "/") send(res, 200, { name: "Calendar companion", version: VERSION, port: PORT, pid: process.pid, calendarsRead: cache.size }, origin);
     else send(res, 404, { error: "not found" }, origin);
   } catch (e) {

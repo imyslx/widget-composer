@@ -304,8 +304,25 @@ function snap(v, free) {
   return free ? Math.round(v) : Math.round(v / GRID) * GRID;
 }
 
+// A layer stays inside the slot, unless it may go outside ("Allow outside": for showing only a
+// part of a widget or page). Then it may be up to OUTSIDE_SCALE times the slot and stick out of
+// any side, keeping at least MIN_VISIBLE px on the slot so it can still be found and grabbed.
+const OUTSIDE_SCALE = 3;
+const MIN_VISIBLE = 48;
+
+function canGoOutside(layer) {
+  return layer.outside === true;
+}
+
 function clampLayer(l) {
   const { width: W, height: H } = state.project.canvas;
+  if (canGoOutside(l)) {
+    l.width = Math.max(MIN_W, Math.min(W * OUTSIDE_SCALE, Math.round(l.width)));
+    l.height = Math.max(MIN_H, Math.min(H * OUTSIDE_SCALE, Math.round(l.height)));
+    l.x = Math.max(MIN_VISIBLE - l.width, Math.min(W - MIN_VISIBLE, Math.round(l.x)));
+    l.y = Math.max(MIN_VISIBLE - l.height, Math.min(H - MIN_VISIBLE, Math.round(l.y)));
+    return;
+  }
   l.width = Math.max(MIN_W, Math.min(W, Math.round(l.width)));
   l.height = Math.max(MIN_H, Math.min(H, Math.round(l.height)));
   l.x = Math.max(0, Math.min(W - l.width, Math.round(l.x)));
@@ -319,8 +336,9 @@ function keepsRatio(layer) {
 
 // A size and place after resizing from `handle` by (dx, dy) canvas px, keeping the ratio of
 // `start`. The side or corner across from the handle stays put. The side the pointer leads is
-// snapped, and the size is fitted inside the canvas and above the minimum.
-function resizeKeepingRatio(start, handle, dx, dy, free) {
+// snapped, and the size is fitted inside the canvas (or, outside allowed, under the largest size)
+// and above the minimum.
+function resizeKeepingRatio(start, handle, dx, dy, free, outside) {
   const { width: W, height: H } = state.project.canvas;
   const ratio = start.width / start.height;
   let w = start.width + (handle.includes("e") ? dx : handle.includes("w") ? -dx : 0);
@@ -329,7 +347,9 @@ function resizeKeepingRatio(start, handle, dx, dy, free) {
   if (byWidth) { w = snap(w, free); h = w / ratio; } else { h = snap(h, free); w = h * ratio; }
   const right = start.x + start.width, bottom = start.y + start.height;
   const fromRight = handle.includes("w"), fromBottom = handle.includes("n");
-  const fit = Math.min(1, (fromRight ? right : W - start.x) / w, (fromBottom ? bottom : H - start.y) / h);
+  const fit = outside
+    ? Math.min(1, (W * OUTSIDE_SCALE) / w, (H * OUTSIDE_SCALE) / h)
+    : Math.min(1, (fromRight ? right : W - start.x) / w, (fromBottom ? bottom : H - start.y) / h);
   w *= fit;
   h *= fit;
   const grow = Math.max(1, MIN_W / w, MIN_H / h);
@@ -345,7 +365,8 @@ function sizeKeepingRatio(layer, key, value) {
   const ratio = layer.width / layer.height;
   let w = key === "width" ? value : value * ratio;
   let h = key === "height" ? value : value / ratio;
-  const fit = Math.min(1, W / w, H / h);
+  const k = canGoOutside(layer) ? OUTSIDE_SCALE : 1;
+  const fit = Math.min(1, (W * k) / w, (H * k) / h);
   w *= fit;
   h *= fit;
   const grow = Math.max(1, MIN_W / w, MIN_H / h);
@@ -745,6 +766,19 @@ function renderInspector() {
   taps.onchange = () => { layer.interactive = taps.checked; saveProject(); };
   box.append(field("Takes taps", taps));
 
+  const outside = document.createElement("input");
+  outside.type = "checkbox";
+  outside.checked = canGoOutside(layer);
+  outside.title = "On: the layer can stick out of the slot (the part outside is not shown), to show only a part of it";
+  outside.onchange = () => {
+    layer.outside = outside.checked;
+    clampLayer(layer); // turning it off brings the layer back inside
+    saveProject();
+    renderStage();
+    renderInspector();
+  };
+  box.append(field("Allow outside", outside));
+
   const remove = document.createElement("button");
   remove.className = "danger";
   remove.textContent = "Remove layer";
@@ -857,13 +891,15 @@ function onPointerMove(e) {
     layer.x = snap(start.x + dx, free);
     layer.y = snap(start.y + dy, free);
   } else if (keepsRatio(layer) !== e.shiftKey) {
-    Object.assign(layer, resizeKeepingRatio(start, handle, dx, dy, free));
+    Object.assign(layer, resizeKeepingRatio(start, handle, dx, dy, free, canGoOutside(layer)));
   } else {
     let left = start.x, top = start.y, right = start.x + start.width, bottom = start.y + start.height;
-    if (handle.includes("w")) left = Math.min(right - MIN_W, Math.max(0, snap(start.x + dx, free)));
-    if (handle.includes("e")) right = Math.max(left + MIN_W, Math.min(W, snap(start.x + start.width + dx, free)));
-    if (handle.includes("n")) top = Math.min(bottom - MIN_H, Math.max(0, snap(start.y + dy, free)));
-    if (handle.includes("s")) bottom = Math.max(top + MIN_H, Math.min(H, snap(start.y + start.height + dy, free)));
+    const out = canGoOutside(layer);
+    const minX = out ? -Infinity : 0, maxX = out ? Infinity : W, minY = out ? -Infinity : 0, maxY = out ? Infinity : H;
+    if (handle.includes("w")) left = Math.min(right - MIN_W, Math.max(minX, snap(start.x + dx, free)));
+    if (handle.includes("e")) right = Math.max(left + MIN_W, Math.min(maxX, snap(start.x + start.width + dx, free)));
+    if (handle.includes("n")) top = Math.min(bottom - MIN_H, Math.max(minY, snap(start.y + dy, free)));
+    if (handle.includes("s")) bottom = Math.max(top + MIN_H, Math.min(maxY, snap(start.y + start.height + dy, free)));
     Object.assign(layer, { x: left, y: top, width: right - left, height: bottom - top });
   }
   clampLayer(layer);

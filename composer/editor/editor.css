@@ -138,7 +138,18 @@ input[type="range"] { accent-color: var(--accent); }
   background-size: 48px 48px;
   background-position: 0 0, 24px 24px;
   outline: 1px solid var(--line);
-  overflow: hidden;
+  overflow: visible;
+}
+
+/* Layers may stick out of the slot ("Allow outside"): what is outside is dimmed, as it will not
+   be shown, but stays visible here so its handles can still be grabbed. */
+.slot-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 100000;
+  pointer-events: none;
+  outline: calc(1px * var(--inv, 1)) solid rgba(147, 168, 183, 0.6);
+  box-shadow: 0 0 0 100000px rgba(5, 8, 11, 0.72);
 }
 
 .backdrop, .backdrop > * {

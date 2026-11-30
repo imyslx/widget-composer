@@ -121,7 +121,20 @@ async function addWidget(files, save = true) {
   const key = `${m.id || m.name || "widget"}@${m.version || "0"}`;
   state.widgets.set(key, { key, info, files });
   await cacheWidget(key, files);
-  if (save) await store("widgets", "readwrite", (s) => s.put({ key, files: [...files] })).catch(() => {});
+  if (save) {
+    await store("widgets", "readwrite", (s) => s.put({ key, files: [...files] })).catch(() => {});
+    // Loading another version of a widget moves the layers that use it to the new one; their
+    // place and starting settings stay (settings the new version no longer has are left out).
+    const older = [...state.widgets.values()].filter((w) => w.key !== key && m.id && w.info.manifest.id === m.id).map((w) => w.key);
+    let moved = 0;
+    for (const layer of state.project.layers) {
+      if (older.includes(layer.widget)) { layer.widget = key; moved++; }
+    }
+    if (moved) {
+      saveProject();
+      for (const old of older) await removeWidget(old);
+    }
+  }
   return key;
 }
 

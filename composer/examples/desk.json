@@ -9,7 +9,7 @@
     {
       "id": "ambient", "from": "widgets/ambient-window",
       "x": 0, "y": 0, "width": 840, "height": 696, "opacity": 1, "interactive": true,
-      "settings": { "artStyle": "'none'", "sceneCardPosition": "'bottom-left'", "showDate": "false", "showWeekday": "false" }
+      "settings": { "sceneCardPosition": "'bottom-left'", "showDate": "false", "showWeekday": "false" }
     },
     {
       "id": "calendar", "from": "widgets/calendar-card",

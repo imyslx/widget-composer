@@ -22,5 +22,12 @@
   ],
   "required_plugins": [
     "widgetbuilder.sensorsdataprovider:Sensors:1.0"
+  ],
+  "permissions": [
+    {
+      "type": "url",
+      "domain": "127.0.0.1",
+      "port": 47615
+    }
   ]
 }

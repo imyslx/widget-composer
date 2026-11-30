@@ -1,66 +1,80 @@
 "use strict";
 
-/* PC Status: six tiles, CPU / MEM / FANS over GPU / FPS / VRAM, from iCUE's sensors.
+/* PC Status: six tiles, CPU / MEMORY / FAN over GPU / FPS / VRAM.
  *
- * Which sensor goes where is found from the sensors' type and kind (and, where those are not
- * enough, their device), so it needs no setup. The values come in as iCUE announces them; the
- * tiles are drawn once a second, with the last minute as a line behind each.
+ * Most values come from iCUE's sensors (scripts/sensors.js). iCUE gives widgets a chosen set of
+ * them, which on a PC like the one this was made on (checked on iCUE 5.54) is: the CPU's load and
+ * temperatures, the board's fans and temperatures, the GPU's load, memory load, temperatures and
+ * fans, and the frame rate. The memory in use is not among them, so that one comes from the
+ * calendar companion on this PC (companions/calendar, GET /system).
+ *
+ * Which sensor goes where is found from the sensors' type, kind and device, so it needs no setup;
+ * only the fan shown large can be chosen, as iCUE does not say which fan is the CPU's. The values
+ * come in as iCUE announces them; the tiles are drawn once a second, with the last minute as a
+ * line behind each.
  *
  * Browser checks: ?bg=balanced (background style), ?backdrop=1 (something behind the glass).
  */
 
 const HISTORY = 60;           // samples kept for the line behind each tile, one a second
 const DRAW_MS = 1000;
+const MEMORY_URL = "http://127.0.0.1:47615/system";
+const MEMORY_MS = 2000;
 
 const query = new URLSearchParams(window.location.search);
 const BACKGROUND_STYLES = ["opaque", "balanced", "rich", "light"];
 
 let sensors = [];             // as listed by PcSensors
-let picked = {};              // role -> sensor id
+let picked = {};              // role -> sensor id (or ids)
 const values = new Map();     // sensor id -> number
+let memory = null;            // { total, free } in bytes, from the companion
+let memoryProblem = false;    // the companion did not answer
 const history = { cpu: [], mem: [], fans: [], gpu: [], fps: [], vram: [] };
 
 // ---- Which sensor is which ----
 
-// "UtilizationCpuPackage", "cpu-package-load" and "CPU Package Load" all become "utilizationcpupackage" and so on
-function flat(text) {
-  return String(text || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+function onGpu(s) {
+  return /nvidia|geforce|radeon|\barc\b|rtx|gtx/i.test(s.device);
 }
 
-function has(sensor, ...words) {
-  const text = flat(sensor.type) + " " + flat(sensor.kind);
-  return words.every(function (w) { return text.includes(w); });
+function byName(a, b) {
+  return String(a.name).localeCompare(String(b.name), undefined, { numeric: true });
 }
 
-function isLoad(s) { return has(s, "load") || has(s, "utilization"); }
-function isTemp(s) { return has(s, "temperature"); }
-function isPower(s) { return has(s, "power"); }
-function isFan(s) { return has(s, "fan"); }
-function onGpu(s) { return /nvidia|geforce|radeon|intel\(r\) arc|\barc\b|rtx|gtx/i.test(s.device) || has(s, "gpu"); }
-
-const RULES = {
-  cpuLoad: function (s) { return isLoad(s) && has(s, "cpu", "package"); },
-  cpuTemp: function (s) { return isTemp(s) && has(s, "package") && !onGpu(s); },
-  cpuPower: function (s) { return isPower(s) && has(s, "cpu", "package"); },
-  memLoad: function (s) { return isLoad(s) && has(s, "memory") && !onGpu(s); },
-  memFree: function (s) { return /available physical memory|利用可能な物理メモリ/i.test(s.name); },
-  cpuFan: function (s) { return isFan(s) && has(s, "cpu"); },
-  gpuLoad: function (s) { return isLoad(s) && has(s, "gpu") && !has(s, "memory"); },
-  gpuTemp: function (s) { return isTemp(s) && has(s, "gpu"); },
-  gpuPower: function (s) { return isPower(s) && has(s, "gpu"); },
-  fps: function (s) { return has(s, "fps"); },
-  vramUsed: function (s) { return onGpu(s) && /dedicated memory|専用メモリ/i.test(s.name); },
-  vramLoad: function (s) { return onGpu(s) && isLoad(s) && has(s, "memory"); }
-};
+function chosenFan() {
+  return typeof mainFan !== "undefined" && mainFan ? String(mainFan) : "";
+}
 
 function pick(list) {
+  const of = function (test) { return list.filter(test).sort(byName); };
   const out = {};
-  Object.keys(RULES).forEach(function (role) {
-    const found = list.find(RULES[role]);
-    if (found) out[role] = found.id;
-  });
-  // the other fans: on the board (not the GPU), not the CPU's
-  out.caseFans = list.filter(function (s) { return isFan(s) && !onGpu(s) && !RULES.cpuFan(s); }).map(function (s) { return s.id; });
+
+  // the CPU: the device with a package temperature; its load and its cores
+  const packageTemp = of(function (s) { return s.type === "temperature" && s.kind === "package" && !onGpu(s); })[0];
+  const cpuDevice = packageTemp ? packageTemp.device : null;
+  const cpuLoad = of(function (s) { return s.type === "load" && !onGpu(s) && (!cpuDevice || s.device === cpuDevice); })[0];
+  out.cpuLoad = cpuLoad && cpuLoad.id;
+  out.cpuTemp = packageTemp && packageTemp.id;
+  out.cpuCores = of(function (s) { return s.type === "temperature" && s.kind === "core" && s.device === cpuDevice; }).map(function (s) { return s.id; });
+
+  // the GPU: its load, the first of its temperatures, its memory load
+  const gpuLoad = of(function (s) { return s.type === "load" && s.kind === "gpu-load"; })[0];
+  const gpuDevice = gpuLoad ? gpuLoad.device : null;
+  const gpuTemp = of(function (s) { return s.type === "temperature" && onGpu(s) && (!gpuDevice || s.device === gpuDevice); })[0];
+  const vram = of(function (s) { return s.type === "load" && s.kind === "memory-load" && onGpu(s); })[0];
+  out.gpuLoad = gpuLoad && gpuLoad.id;
+  out.gpuTemp = gpuTemp && gpuTemp.id;
+  out.vram = vram && vram.id;
+
+  const fps = of(function (s) { return s.type === "fps"; })[0];
+  out.fps = fps && fps.id;
+
+  // the fans on the board: the chosen one (or the first) large, the rest as a range
+  const boardFans = of(function (s) { return s.type === "fan" && !onGpu(s); });
+  const chosen = list.find(function (s) { return s.id === chosenFan() && s.type === "fan"; });
+  const main = chosen || boardFans[0];
+  out.fan = main && main.id;
+  out.otherFans = boardFans.filter(function (s) { return s !== main; }).map(function (s) { return s.id; });
   return out;
 }
 
@@ -68,11 +82,14 @@ function sensorById(id) {
   return sensors.find(function (s) { return s.id === id; });
 }
 
-function value(role) {
-  const id = picked[role];
-  if (id === undefined) return null;
+function valueOf(id) {
+  if (id === undefined || id === null) return null;
   const v = values.get(id);
   return Number.isFinite(v) && v !== -1 ? v : null;
+}
+
+function value(role) {
+  return valueOf(picked[role]);
 }
 
 // ---- Words and numbers ----
@@ -81,21 +98,35 @@ function whole(v) {
   return v === null ? "--" : Math.round(v).toLocaleString("en-US");
 }
 
-function gb(megabytes) {
-  return (megabytes / 1024).toFixed(1);
-}
-
 function joinParts(parts) {
   return parts.filter(Boolean).join("  ·  ");
 }
 
-// The CPU and GPU names in the header, shortened: "i7 14700 · RTX 5070 Ti"
+// The CPU and GPU names in the bar, shortened: "i7 14700 · RTX 5070 Ti"
 function shortDevice(name) {
   return String(name || "")
     .replace(/\(R\)|\(TM\)|CPU|Processor/gi, "")
     .replace(/^\s*(Intel\s+Core|Intel|AMD|NVIDIA\s+GeForce|NVIDIA|GeForce)\s+/i, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+// ---- The memory, from the companion ----
+
+function readMemory() {
+  fetch(MEMORY_URL, { cache: "no-store" })
+    .then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    })
+    .then(function (data) {
+      memory = data && data.memory && data.memory.total > 0 ? data.memory : null;
+      memoryProblem = !memory;
+    })
+    .catch(function () {
+      memory = null;
+      memoryProblem = true;
+    });
 }
 
 // ---- Drawing ----
@@ -139,48 +170,44 @@ function drawLine(name, samples, scaleMax) {
 }
 
 function draw() {
-  // CPU
+  // CPU: the load, the package's temperature and the hottest core's
+  const cores = (picked.cpuCores || []).map(valueOf).filter(function (v) { return v !== null; });
   const cpuLoad = value("cpuLoad");
   tile("cpu", whole(cpuLoad), "%", joinParts([
     value("cpuTemp") !== null ? whole(value("cpuTemp")) + "°C" : "",
-    value("cpuPower") !== null ? whole(value("cpuPower")) + " W" : ""
+    cores.length ? "max " + whole(Math.max.apply(null, cores)) + "°C" : ""
   ]), cpuLoad, 100);
 
-  // Memory: in use, from the load and what is free
-  const memLoad = value("memLoad");
-  const memFree = value("memFree");
-  let memSub = "";
-  if (memLoad !== null && memFree !== null && memLoad < 100) {
-    const total = memFree / (1 - memLoad / 100);
-    memSub = gb(total - memFree) + " / " + gb(total) + " GB";
+  // Memory, from the companion
+  let memLoad = null, memSub = memoryProblem ? "companion not running" : "";
+  if (memory) {
+    const used = memory.total - memory.free;
+    memLoad = (used / memory.total) * 100;
+    memSub = (used / 1073741824).toFixed(1) + " / " + (memory.total / 1073741824).toFixed(1) + " GB";
   }
   tile("mem", whole(memLoad), "%", memSub, memLoad, 100);
 
-  // Fans: the CPU fan large, the others as a range
-  const cpuFan = value("cpuFan");
-  const others = (picked.caseFans || []).map(function (id) { return values.get(id); }).filter(function (v) { return Number.isFinite(v) && v > 0; });
+  // Fan: the chosen one large, the others as a range
+  const fan = value("fan");
+  const others = (picked.otherFans || []).map(valueOf).filter(function (v) { return v !== null && v > 0; });
   const fanSub = !others.length ? ""
-    : others.length === 1 ? "case " + whole(others[0])
-    : "case " + whole(Math.min.apply(null, others)) + "–" + whole(Math.max.apply(null, others));
-  tile("fans", whole(cpuFan), "rpm", fanSub, cpuFan, 2000);
+    : others.length === 1 ? "others " + whole(others[0])
+    : "others " + whole(Math.min.apply(null, others)) + "–" + whole(Math.max.apply(null, others));
+  tile("fans", whole(fan), "rpm", fanSub, fan, 2000);
 
   // GPU
   const gpuLoad = value("gpuLoad");
-  tile("gpu", whole(gpuLoad), "%", joinParts([
-    value("gpuTemp") !== null ? whole(value("gpuTemp")) + "°C" : "",
-    value("gpuPower") !== null ? whole(value("gpuPower")) + " W" : ""
-  ]), gpuLoad, 100);
+  tile("gpu", whole(gpuLoad), "%", value("gpuTemp") !== null ? whole(value("gpuTemp")) + "°C" : "", gpuLoad, 100);
 
   // FPS: only while a game runs (iCUE gives -1 otherwise)
   const fps = value("fps");
   tile("fps", fps === null ? "—" : whole(fps), "", fps === null ? "not in a game" : (1000 / Math.max(fps, 1)).toFixed(1) + " ms", fps, 60);
 
-  // Video memory
-  const vramLoad = value("vramLoad");
-  const vramUsed = value("vramUsed");
-  tile("vram", whole(vramLoad), "%", vramUsed !== null ? gb(vramUsed) + " GB used" : "", vramLoad, 100);
+  // Video memory in use
+  const vram = value("vram");
+  tile("vram", whole(vram), "%", vram !== null ? "in use" : "", vram, 100);
 
-  // the header: which CPU and GPU
+  // the bar: which CPU and GPU
   const cpu = sensorById(picked.cpuLoad) || sensorById(picked.cpuTemp);
   const gpu = sensorById(picked.gpuLoad) || sensorById(picked.gpuTemp);
   setText("devices", [cpu && shortDevice(cpu.device), gpu && shortDevice(gpu.device)].filter(Boolean).join("  ·  "));
@@ -195,9 +222,14 @@ function applyBackgroundStyle() {
   if (query.has("backdrop")) document.documentElement.dataset.backdrop = "";
 }
 
+function applySettings() {
+  applyBackgroundStyle();
+  if (sensors.length) picked = pick(sensors); // the chosen fan
+}
+
 const icueHandlers = {
-  onICUEInitialized: applyBackgroundStyle,
-  onDataUpdated: applyBackgroundStyle
+  onICUEInitialized: applySettings,
+  onDataUpdated: applySettings
 };
 try {
   icueEvents = icueHandlers;
@@ -221,5 +253,7 @@ PcSensors.start({
     if (Number.isFinite(n)) values.set(id, n);
   }
 });
+readMemory();
+setInterval(readMemory, MEMORY_MS);
 draw();
 setInterval(draw, DRAW_MS);

@@ -7,12 +7,13 @@
   <link rel="icon" href="resources/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles/main.css" />
   <meta name="x-icue-property" content="backgroundStyle" data-label="tr('Background Style')" data-type="combobox" data-values="[{'key':'opaque','value':tr('Opaque')},{'key':'balanced','value':tr('Balanced')},{'key':'rich','value':tr('Rich')},{'key':'light','value':tr('Light')}]" data-default="'opaque'" />
+  <meta name="x-icue-property" content="mainFan" data-label="tr('Fan Shown Large')" data-type="sensors-combobox" data-default="plugins.Sensorsdataprovider.getDefaultSensorIdBlock('fan', 'default')" />
   <script id="x-icue-groups" type="application/json">
   [
     {
       "title": "tr('PC Status')",
-      "properties": ["backgroundStyle"],
-      "info": "tr('From the sensors iCUE reads on this PC.')"
+      "properties": ["backgroundStyle", "mainFan"],
+      "info": "tr('From the sensors iCUE reads on this PC. The memory in use needs the calendar companion running on this PC.')"
     }
   ]
   </script>
@@ -38,7 +39,7 @@
       </article>
       <article class="tile">
         <svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon class="spark-area" id="fansArea" /><polyline class="spark-line" id="fansLine" /></svg>
-        <div class="tile-name">CPU FAN</div>
+        <div class="tile-name">FAN</div>
         <div class="tile-main"><span class="num" id="fansMain"></span><span class="unit" id="fansUnit"></span></div>
         <div class="tile-sub" id="fansSub"></div>
       </article>

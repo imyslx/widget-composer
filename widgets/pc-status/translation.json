@@ -7,7 +7,8 @@
       "Balanced": "Balanced",
       "Rich": "Rich",
       "Light": "Light",
-      "From the sensors iCUE reads on this PC.": "From the sensors iCUE reads on this PC."
+      "From the sensors iCUE reads on this PC. The memory in use needs the calendar companion running on this PC.": "From the sensors iCUE reads on this PC. The memory in use needs the calendar companion running on this PC.",
+      "Fan Shown Large": "Fan Shown Large"
     }
   },
   "ja": {
@@ -18,7 +19,8 @@
       "Balanced": "バランス",
       "Rich": "リッチ",
       "Light": "ライト",
-      "From the sensors iCUE reads on this PC.": "iCUE がこの PC で読んでいるセンサーの値を出します。"
+      "From the sensors iCUE reads on this PC. The memory in use needs the calendar companion running on this PC.": "iCUE がこの PC で読んでいるセンサーの値を出します。メモリの使用量の表示には、この PC でカレンダーの companion を動かす必要があります。",
+      "Fan Shown Large": "大きく出すファン"
     }
   }
 }

@@ -10,6 +10,7 @@ CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、iCUE 
 | [Ambient Window](#ambient-window) | 大きな時計と、ミックスできる環境音（雨・焚き火・風・雷・ホワイトノイズ） |
 | [Calendar Card](#calendar-card) | 日付と天気予報、次の予定を、ガラスのカードで表示 |
 | [PC Status](#pc-status) | CPU・メモリ・ファン・GPU・FPS・ビデオメモリを、ひと目で |
+| [Now Playing](#now-playing) | PC で流れている曲を出し、再生・一時停止・曲送りのボタンで操作 |
 | [Widget Composer](#widget-composer) | 複数のウィジェット（と Web ページ）を1つのウィジェットにまとめ、画面の好きな位置に置く |
 | [Sound Lab](#sound-lab) | Ambient Window の音を聴いて調整するためのページ |
 
@@ -25,6 +26,7 @@ S 840 x 344、M 840 x 696、L 1688 x 696、XL 2536 x 696 です。
    icuewidget package widgets/ambient-window -o dist/ambient-window.icuewidget
    icuewidget package widgets/calendar-card -o dist/calendar-card.icuewidget
    icuewidget package widgets/pc-status -o dist/pc-status.icuewidget
+   icuewidget package widgets/now-playing -o dist/now-playing.icuewidget
    ```
 
 2. `.icuewidget` を iCUE に取り込み、XENEON EDGE の枠に置きます。
@@ -119,6 +121,16 @@ CPU・MEMORY・FAN と GPU・FPS・VRAM の6つのマスに、大きな数字と
   読んでいます。iCUE でセンサーがすべて「使用不可」になるときは、このサービスのスタートアップの種類が
   「無効」になっていないかを確かめ（iCUE の設定は「手動」）、iCUE を終了して起動し直してください。
 - iCUE がウィジェットに渡すのは、センサーの一部です。消費電力などは入っていません。
+
+## Now Playing
+
+PC で流れている曲のリモコンです。ジャケット・曲名・アーティストと、前の曲・再生／一時停止・次の曲の
+ボタンを出します。音楽は、流しているところ（ブラウザや音楽アプリ）でそのまま流れます。Windows の
+メディアの操作に出てくるものなら、ここにも出ます。
+
+- iCUE のメディアのプラグインから読み、操作もそのプラグインで行います。companion は要りません。
+- ジャケットの枠は、画像の形に合わせます（アルバムなら正方形、動画なら 16:9）。
+- iCUE の設定：背景のスタイル（Calendar Card と同じ）。
 
 ## Widget Composer
 

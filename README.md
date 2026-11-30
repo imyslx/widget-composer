@@ -10,6 +10,7 @@ puts several widgets together into one.
 | [Ambient Window](#ambient-window) | A large clock and ambient sounds you can mix (rain, fire, wind, thunder, white noise) |
 | [Calendar Card](#calendar-card) | The date, the weather forecast and your next event on a glass card |
 | [PC Status](#pc-status) | CPU, memory, fan, GPU, FPS and video memory at a glance |
+| [Now Playing](#now-playing) | What plays on the PC, with play, pause and skip buttons |
 | [Widget Composer](#widget-composer) | Puts several widgets (and web pages) into one widget, placed freely on the screen |
 | [Sound Lab](#sound-lab) | A page to hear and tune Ambient Window's sounds |
 
@@ -25,6 +26,7 @@ S 840 x 344, M 840 x 696, L 1688 x 696 and XL 2536 x 696.
    icuewidget package widgets/ambient-window -o dist/ambient-window.icuewidget
    icuewidget package widgets/calendar-card -o dist/calendar-card.icuewidget
    icuewidget package widgets/pc-status -o dist/pc-status.icuewidget
+   icuewidget package widgets/now-playing -o dist/now-playing.icuewidget
    ```
 
 2. Import the `.icuewidget` file into iCUE and place the widget on a XENEON EDGE slot.
@@ -120,6 +122,16 @@ last minute drawn behind.
   CpuIdService". If every sensor shows as unavailable in iCUE, check that the service's startup
   type is not Disabled (iCUE's own is Manual), then quit iCUE and start it again.
 - iCUE gives widgets a chosen set of its sensors; power draw, for one, is not among them.
+
+## Now Playing
+
+A remote for what plays on the PC: the picture, the title and the artist, and buttons for the
+previous track, play or pause, and the next track. The music keeps playing where it is (a browser,
+a music app); anything that shows in Windows' media controls shows here.
+
+- From iCUE's media plugin, which also works the player; no companion is needed.
+- The picture's frame takes the picture's shape: square for an album, 16:9 for a video.
+- Settings in iCUE: the background style (as on the Calendar Card).
 
 ## Widget Composer
 

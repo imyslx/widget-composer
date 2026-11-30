@@ -8,6 +8,9 @@
 //     "<widget> - <group>"), and an iframe per layer,
 //   - composer/runtime.js: places the iframes and relays iCUE's data and events to the layers
 //     under their own names (see docs/phase1-probe-results.md for why the relay is needed),
+//   - a background behind all layers: an image or video packaged with the widget
+//     (composer/background.<ext>), which the "Background" setting (iCUE's media picker, as the
+//     standard widgets have) can replace,
 //   - manifest.json and translation.json merged from the layers.
 //
 // Layout (the project): { id, name, author, version, description, canvas: { width, height },
@@ -27,6 +30,20 @@ export const SLOTS = {
 const META_RE = /<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
 const GROUPS_RE = /<script[^>]*id=["']x-icue-groups["'][^>]*>([\s\S]*?)<\/script>/i;
 const LAYER_ID_RE = /^[a-z][a-z0-9]{0,23}$/;
+
+// The composed widget's own setting: the background, chosen with iCUE's media picker. "composer"
+// is not a layer id, so the name never clashes with a layer's settings.
+const BACKGROUND_SETTING = "composer__background";
+const BACKGROUND_KEY = "Composer Background";
+const BACKGROUND_TYPES = {
+  mp4: "video", webm: "video", mkv: "video", mov: "video", m4v: "video", ogv: "video",
+  png: "image", jpg: "image", jpeg: "image", gif: "image", webp: "image", bmp: "image"
+};
+
+// The kind of a background file ("video" or "image") from its name, or "" when not supported.
+export function backgroundKind(name) {
+  return BACKGROUND_TYPES[String(name || "").split(".").pop().toLowerCase()] || "";
+}
 
 function text(bytes) {
   return decoder.decode(bytes);
@@ -115,6 +132,7 @@ export function checkProject(project, widgets) {
   if (!shown.length) problems.push("there is no layer to show");
   for (const layer of project.layers) {
     if (!LAYER_ID_RE.test(layer.id)) problems.push(`layer id '${layer.id}' should be lowercase letters and digits, starting with a letter`);
+    if (layer.id === "composer") problems.push("the layer id 'composer' is kept for the composed widget's own settings");
     if (ids.has(layer.id)) problems.push(`layer id '${layer.id}' is used twice`);
     ids.add(layer.id);
     if (!widgets.has(layer.widget)) problems.push(`layer '${layer.id}': its widget is not loaded`);
@@ -123,8 +141,9 @@ export function checkProject(project, widgets) {
 }
 
 // Composes the project. widgets: Map of key -> widget files. runtime: Map of the runtime files
-// (runtime.js, runtime.css, icon.svg). Returns a Map of path -> Uint8Array.
-export function compose(project, widgets, runtime) {
+// (runtime.js, runtime.css, icon.svg). background (optional): { name, bytes } to package.
+// Returns { files: Map of path -> Uint8Array, warnings }.
+export function compose(project, widgets, runtime, background = null) {
   const problems = checkProject(project, widgets);
   if (problems.length) throw new Error(problems.join("\n"));
   const layers = project.layers.filter((l) => l.visible !== false).map((l) => ({ ...l, info: readWidget(widgets.get(l.widget)) }));
@@ -159,6 +178,9 @@ export function compose(project, widgets, runtime) {
       groups.push(group);
     }
   }
+  // the composed widget's background setting comes first
+  metas.unshift(`<meta name="x-icue-property" content="${BACKGROUND_SETTING}" data-label="tr('${BACKGROUND_KEY}')" data-type="media-selector" data-filters="['*.mp4', '*.webm', '*.mkv', '*.gif', '*.png', '*.jpg', '*.jpeg', '*.bmp']" />`);
+  groups.unshift({ title: `tr('${BACKGROUND_KEY}')`, properties: [BACKGROUND_SETTING] });
   const groupsJson = JSON.stringify(groups, null, 2);
   if (/[&<>]/.test(groupsJson)) throw new Error("a settings group contains & < or >, which iCUE's settings reader rejects");
   const head = metas.join("\n");
@@ -168,7 +190,8 @@ export function compose(project, widgets, runtime) {
   const languages = new Set(["en"]);
   for (const layer of layers) for (const lang of Object.keys(layer.info.translation)) languages.add(lang);
   const translation = {};
-  for (const lang of languages) translation[lang] = { translation: { [project.name]: project.name } };
+  const backgroundWord = { en: "Background", ja: "背景" };
+  for (const lang of languages) translation[lang] = { translation: { [project.name]: project.name, [BACKGROUND_KEY]: backgroundWord[lang] || "Background" } };
   for (const layer of layers) {
     for (const [lang, entry] of Object.entries(layer.info.translation)) {
       for (const [key, value] of Object.entries((entry && entry.translation) || {})) {
@@ -233,9 +256,19 @@ export function compose(project, widgets, runtime) {
   const plugins = [...new Set(layers.flatMap((l) => l.info.manifest.required_plugins || []))];
   if (plugins.length) warnings.push(`layers need iCUE plugins (${plugins.join(", ")}); the composer does not pass plugin events on yet`);
 
+  // the packaged background
+  let packaged = null;
+  if (background && background.bytes && background.bytes.length) {
+    const ext = String(background.name || "").split(".").pop().toLowerCase();
+    if (!BACKGROUND_TYPES[ext]) throw new Error(`the background '${background.name}' is not an image or video iCUE can show`);
+    packaged = { src: `composer/background.${ext}`, kind: BACKGROUND_TYPES[ext] };
+    if (background.bytes.length > 100 * 1024 * 1024) warnings.push(`the background is ${Math.round(background.bytes.length / 1048576)} MB, so the package is large`);
+  }
+
   // the page
   const layout = {
     canvas: project.canvas,
+    background: packaged,
     layers: layers.map((l) => ({
       id: l.id,
       x: l.x, y: l.y, width: l.width, height: l.height,
@@ -259,6 +292,7 @@ export function compose(project, widgets, runtime) {
     "  </script>",
     "</head>",
     "<body>",
+    '  <div id="composer-background"></div>',
     ...layers.map((l) => `  <iframe id="layer-${l.id}" class="layer" src="layers/${l.id}/index.html" title="${escapeHtml(l.info.manifest.name || l.id)}"></iframe>`),
     '  <script id="composer-layout" type="application/json">',
     "  " + JSON.stringify(layout).replace(/</g, "\\u003c"),
@@ -277,6 +311,7 @@ export function compose(project, widgets, runtime) {
     if (!runtime.get(name)) throw new Error(`the composer's runtime file '${name}' is missing`);
     out.set(`composer/${name}`, runtime.get(name));
   }
+  if (packaged) out.set(packaged.src, background.bytes);
   for (const layer of layers) {
     for (const [path, bytes] of layer.info.files) out.set(`layers/${layer.id}/${path}`, bytes);
   }

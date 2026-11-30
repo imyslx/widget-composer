@@ -52,12 +52,14 @@
         <ul id="layerList" class="list"></ul>
       </section>
       <section>
-        <h2>Preview background</h2>
+        <h2>Background</h2>
         <div class="row">
           <button type="button" id="loadBackdrop">Image or video</button>
           <button type="button" id="clearBackdrop">Clear</button>
         </div>
-        <p class="hint">Only for looking here; it is not exported. Set the background itself in iCUE.</p>
+        <p class="note" id="backdropInfo"></p>
+        <label class="check"><input type="checkbox" id="backdropExport" /> Put it in the package</label>
+        <p class="hint">Shown behind every layer. In iCUE, the composed widget's Background setting can replace it with another image or video.</p>
       </section>
     </aside>
 

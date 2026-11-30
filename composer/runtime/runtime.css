@@ -7,6 +7,30 @@ body {
   background: transparent;
 }
 
+/* The background, behind every layer (see runtime.js). */
+#composer-background {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+#composer-background .fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#composer-background .placed {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  transform-origin: 0 0;
+}
+
 /* Each layer is placed by runtime.js. Later layers sit in front. */
 .layer {
   position: absolute;

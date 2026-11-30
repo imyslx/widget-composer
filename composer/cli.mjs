@@ -4,7 +4,7 @@
 //
 // The project is the editor's layout, with "from" on each layer: a widget folder or an
 // .icuewidget package (relative paths are from the repository; %APPDATA% and the like are
-// expanded). The result goes to local/compose/<name>/ and local/compose/<name>.icuewidget,
+// expanded). "background": { "from": "<image or video>" } packages a background. The result goes to local/compose/<name>/ and local/compose/<name>.icuewidget,
 // outside Git, because it holds copies of the widgets it was made from.
 
 import fs from "node:fs";
@@ -53,9 +53,16 @@ for (const layer of project.layers) {
 }
 
 const runtime = new Map(["runtime.js", "runtime.css", "icon.svg"].map((name) => [name, new Uint8Array(fs.readFileSync(path.join(here, "runtime", name)))]));
+// "background": { "from": "<image or video>" } packages a background behind all layers
+let background = null;
+if (project.background && project.background.from) {
+  const file = resolve(project.background.from);
+  if (!fs.existsSync(file)) fail(`background: ${file} does not exist`);
+  background = { name: path.basename(file), bytes: new Uint8Array(fs.readFileSync(file)) };
+}
 let result;
 try {
-  result = compose(project, widgets, runtime);
+  result = compose(project, widgets, runtime, background);
 } catch (e) {
   fail(e.message);
 }

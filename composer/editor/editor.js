@@ -8,7 +8,7 @@
 // The widgets run with this page's origin, as they do together in iCUE: load only widgets you
 // trust.
 
-import { SLOTS, attr, readWidget, layerIdFor, compose } from "../core/compose.js";
+import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind } from "../core/compose.js";
 import { readZip, writeZip } from "../core/zip.js";
 
 const $ = (id) => document.getElementById(id);
@@ -40,7 +40,8 @@ const state = {
   selected: null,     // a layer's uid
   mode: "edit",
   zoom: 1,
-  frames: new Map()   // uid -> { el, frame, src }
+  frames: new Map(),  // uid -> { el, frame, src }
+  background: null    // { name, type, bytes } or null
 };
 
 function newProject() {
@@ -401,6 +402,7 @@ function removeLayer(layer) {
 
 function renderAll() {
   renderBar();
+  renderBackdropInfo();
   renderWidgets();
   renderLayerList();
   renderStage();
@@ -864,7 +866,8 @@ async function exportPackage() {
       runtime.set(name, new Uint8Array(await res.arrayBuffer()));
     }
     const widgets = new Map([...state.widgets].map(([key, w]) => [key, w.files]));
-    const { files, warnings } = compose(forFile(state.project), widgets, runtime);
+    const background = state.background && state.project.backgroundExport !== false ? state.background : null;
+    const { files, warnings } = compose(forFile(state.project), widgets, runtime, background);
     download(new Blob([writeZip(files)], { type: "application/zip" }), `${slug()}.icuewidget`);
     status([`Exported ${slug()}.icuewidget (${files.size} files). Import it into iCUE and place it on a ${$("pSlot").value} slot.`, ...warnings].join("\n"));
   } catch (e) {
@@ -895,16 +898,20 @@ async function openProject(file) {
   }
 }
 
-// ---- preview background ----
+// ---- background ----
+// An image or video behind every layer. It is kept in IndexedDB (like the widgets, it stays when a
+// new layout is started) and put in the package unless "Put it in the package" is off (a setting
+// of the layout).
 
-function setBackdrop(file) {
+function showBackdrop() {
   const box = $("backdrop");
   for (const old of box.querySelectorAll("img, video")) URL.revokeObjectURL(old.src);
   box.textContent = "";
-  if (!file) return;
-  const url = URL.createObjectURL(file);
+  const bg = state.background;
+  if (!bg) return;
+  const url = URL.createObjectURL(new Blob([bg.bytes], { type: bg.type || "" }));
   let el;
-  if (file.type.startsWith("video/")) {
+  if (backgroundKind(bg.name) === "video") {
     el = document.createElement("video");
     Object.assign(el, { src: url, autoplay: true, loop: true, muted: true, playsInline: true });
   } else {
@@ -912,6 +919,26 @@ function setBackdrop(file) {
     el.src = url;
   }
   box.append(el);
+}
+
+function renderBackdropInfo() {
+  const bg = state.background;
+  $("backdropInfo").textContent = bg ? `${bg.name} (${(bg.bytes.length / 1048576).toFixed(1)} MB)` : "None";
+  $("backdropExport").checked = state.project.backgroundExport !== false;
+  $("backdropExport").disabled = !bg;
+}
+
+async function setBackdrop(file) {
+  if (file && !backgroundKind(file.name)) {
+    status(`${file.name}: use an image (png, jpg, gif, webp, bmp) or a video (mp4, webm, mkv, mov)`, true);
+    return;
+  }
+  state.background = file ? { name: file.name, type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) } : null;
+  await store("kv", "readwrite", (s) => (state.background ? s.put(state.background, "background") : s.delete("background"))).catch(() => {
+    status("The background is shown, but the browser could not keep it (too large?).", true);
+  });
+  showBackdrop();
+  renderBackdropInfo();
 }
 
 // ---- start ----
@@ -943,6 +970,7 @@ function wire() {
   $("loadBackdrop").onclick = () => $("backdropInput").click();
   $("backdropInput").onchange = (e) => { setBackdrop(e.target.files[0]); e.target.value = ""; };
   $("clearBackdrop").onclick = () => setBackdrop(null);
+  $("backdropExport").onchange = () => { state.project.backgroundExport = $("backdropExport").checked; saveProject(); };
   const canvas = $("canvas");
   canvas.addEventListener("pointerdown", onPointerDown);
   canvas.addEventListener("pointermove", onPointerMove);
@@ -971,6 +999,11 @@ async function start() {
     }
     const project = await store("kv", "readonly", (s) => s.get("project"));
     if (project) setProject({ ...newProject(), ...project });
+    const background = await store("kv", "readonly", (s) => s.get("background"));
+    if (background && background.bytes) {
+      state.background = background;
+      showBackdrop();
+    }
   } catch (e) {
     console.warn("could not restore the last session", e);
   }

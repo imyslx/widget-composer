@@ -226,5 +226,7 @@ input[type="range"] { accent-color: var(--accent); }
 .xywh input { width: 100%; }
 .setting-reset { color: var(--sub); font-size: 11px; cursor: pointer; text-decoration: underline; margin-left: 6px; }
 .note { color: var(--sub); font-size: 12px; }
+.side .note { margin: 8px 0 4px; overflow-wrap: anywhere; }
+.check { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 
 .bar input:invalid { border-color: var(--bad); }

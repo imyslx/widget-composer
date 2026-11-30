@@ -50,8 +50,11 @@ forecast (7 days on wide slots, 5 on narrow ones).
   sync in 25 min"), or tomorrow's first event when none is left today. All-day events are left
   out. It needs the [calendar companion](#calendar-companion) running on the same PC; when it is
   not running, the line says so.
+- **Event chime**: a short two-note chime at the start of the next event, or 1, 3, 5, 10 or 15
+  minutes before it. It is off until you choose a time; choosing one plays it once, so you hear
+  what it sounds like.
 - Settings in iCUE: the location (search by city), °C or °F, the background style (Opaque,
-  Balanced, Rich or Light glass), Show Next Event, and Calendar Links (iCal).
+  Balanced, Rich or Light glass), Show Next Event, Calendar Links (iCal), and Event Chime.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/) (no API key needed).
 
 ### Calendar companion

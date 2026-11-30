@@ -1,8 +1,8 @@
-# XENEON EDGE widgets
+# Widget Composer
 
 [日本語](README.ja.md)
 
-Widgets and a widget composer for the CORSAIR XENEON EDGE (the 2560 x 720 touch screen), made for
+A widget composer and widgets for the CORSAIR XENEON EDGE (the 2560 x 720 touch screen), made for
 iCUE 5's HTML widgets.
 
 | | What it is |
@@ -56,7 +56,7 @@ iCUE places each widget in its own slot. The Composer puts several widgets into 
 where each can be anywhere, any size, in front of or behind the others. It runs in your browser:
 nothing you load is uploaded.
 
-**Open the editor:** https://imyslx.github.io/xeneon-edge/composer/editor/ (or run it yourself,
+**Open the editor:** https://imyslx.github.io/widget-composer/composer/editor/ (or run it yourself,
 see below).
 
 1. **Load widgets**: an `.icuewidget` package or a widget folder (or drop them on the page).

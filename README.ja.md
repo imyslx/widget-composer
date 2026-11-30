@@ -1,9 +1,9 @@
-# XENEON EDGE widgets
+# Widget Composer
 
 [English](README.md)
 
-CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、iCUE 5 の HTML ウィジェットと、
-ウィジェットをまとめるツールです。
+CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、ウィジェットをまとめるツールと、
+iCUE 5 の HTML ウィジェットです。
 
 | | 中身 |
 |---|---|
@@ -55,7 +55,7 @@ iCUE は、ウィジェットを1つずつ枠に置きます。Composer は、�
 ウィジェットにまとめ、それぞれを好きな位置・大きさ・重ね順で置けるようにします。ブラウザの中だけで
 動き、読み込んだものをどこかへ送ることはありません。
 
-**編集画面を開く：** https://imyslx.github.io/xeneon-edge/composer/editor/
+**編集画面を開く：** https://imyslx.github.io/widget-composer/composer/editor/
 （自分の PC で動かすこともできます。下を見てください）
 
 1. **ウィジェットを読み込む**：`.icuewidget` のパッケージかウィジェットのフォルダを読み込みます

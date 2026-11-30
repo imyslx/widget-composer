@@ -138,7 +138,9 @@ see below).
    ratio (turn off "Keep ratio", or hold Shift). Set each layer's order, opacity, whether it takes
    taps, and its starting settings.
    - **+ Web page** adds a layer that shows a web page by its address, like iCUE's own iFrame
-     widget.
+     widget. A YouTube address (a video, a playlist, shorts or live) plays through a small page on
+     this project's GitHub Pages ([composer/youtube](composer/youtube/index.html)), as iCUE's
+     pages cannot show YouTube's player themselves (it says "Error 153").
    - **Allow outside** lets a layer stick out of the slot, to show only a part of it.
    - **Content**: a layer (or a tab) is laid out again at its box's size (Resize), or drawn at a
      content size you set and zoomed to fit its box (Scale), so it keeps its look at any size.

@@ -72,11 +72,64 @@ function webPagePermission(url) {
   return { type: "url", domain: u.hostname, port: Number(u.port || (u.protocol === "https:" ? 443 : 80)) };
 }
 
+// YouTube. Its player refuses to play on a page that cannot say where it is ("Error 153"), and
+// iCUE's widgets are pages from file://, which say nothing; its watch pages may not be shown in
+// other pages at all. So a YouTube address is played through a small page on this project's
+// GitHub Pages (composer/youtube/), which puts YouTube's player on itself. The player's own hosts
+// go into the permissions too, in case iCUE holds a page's frames to them.
+export const YOUTUBE_RELAY = "https://imyslx.github.io/widget-composer/composer/youtube/";
+const YOUTUBE_HOSTS = /^((www|m|music)\.)?youtube\.com$|^(www\.)?youtube-nocookie\.com$|^youtu\.be$/;
+const YOUTUBE_DOMAINS = ["youtube.com", "ytimg.com", "googlevideo.com", "ggpht.com", "gstatic.com"];
+
+// "90", "90s", "1m30s" or "1h2m3s" as seconds (0 when it is none of these)
+function seconds(text) {
+  const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(String(text || "").trim());
+  return m && text ? Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0) : 0;
+}
+
+// The video, playlist and start of a YouTube address ({ v, list, start }), or null when the address
+// is not YouTube's. Watch pages, youtu.be, shorts, live, embed and playlist addresses all work.
+export function youtubeVideo(url) {
+  let u;
+  try {
+    u = new URL(String(url || ""));
+  } catch (e) {
+    return null;
+  }
+  const host = u.hostname.toLowerCase();
+  if (!YOUTUBE_HOSTS.test(host)) return null;
+  const parts = u.pathname.split("/").filter(Boolean);
+  let v = "";
+  if (host === "youtu.be") v = parts[0] || "";
+  else if (parts[0] === "watch") v = u.searchParams.get("v") || "";
+  else if (["shorts", "live", "embed", "v"].includes(parts[0])) v = parts[1] || "";
+  const list = u.searchParams.get("list") || "";
+  const hasVideo = /^[A-Za-z0-9_-]{11}$/.test(v);
+  const hasList = /^[A-Za-z0-9_-]{2,80}$/.test(list);
+  if (!hasVideo && !hasList) return null;
+  return { v: hasVideo ? v : "", list: hasList ? list : "", start: seconds(u.searchParams.get("t") || u.searchParams.get("start")) };
+}
+
+// The address a web page layer's iframe opens: the YouTube relay for a YouTube address, else the
+// address as given.
+export function webPageAddress(url) {
+  const yt = youtubeVideo(url);
+  if (!yt) return url;
+  const params = new URLSearchParams();
+  if (yt.v) params.set("v", yt.v);
+  if (yt.list) params.set("list", yt.list);
+  if (yt.start) params.set("start", String(yt.start));
+  return YOUTUBE_RELAY + "?" + params.toString();
+}
+
 // What the composer needs from a web page layer, in the shape readWidget gives for a widget.
 function webPageInfo(layer) {
+  const permissions = youtubeVideo(layer.url)
+    ? [webPagePermission(YOUTUBE_RELAY), ...YOUTUBE_DOMAINS.map((domain) => ({ type: "url", domain }))]
+    : [webPagePermission(layer.url)];
   return {
     files: new Map(),
-    manifest: { name: "Web Page", interactive: true, permissions: [webPagePermission(layer.url)] },
+    manifest: { name: "Web Page", interactive: true, permissions },
     properties: [],
     groups: [],
     translation: {}
@@ -342,7 +395,8 @@ export function compose(project, widgets, runtime, background = null) {
     interactive: layers.some((l) => l.interactive),
     permissions
   };
-  if (!manifest.min_app_version) delete manifest.min_app_version;
+  // a layout of web pages only has no widget to take it from; iCUE wants one (the widgets here say 5.45)
+  if (!manifest.min_app_version) manifest.min_app_version = "5.45";
   if (modules.length) manifest.modules = modules;
   // iCUE's plugins (such as its sensors) are asked for by the composed widget, and iCUE puts them
   // on its page only: a layer reads them from there (PC Status does), as nothing passes a plugin's
@@ -417,7 +471,7 @@ export function compose(project, widgets, runtime, background = null) {
     "</head>",
     "<body>",
     '  <div id="composer-background"></div>',
-    ...layers.map((l) => `  <iframe id="layer-${l.id}" class="layer" src="${l.url !== undefined ? escapeHtml(l.url) : `layers/${l.id}/index.html`}" title="${escapeHtml(l.info.manifest.name || l.id)}"${l.url !== undefined ? ' allow="autoplay; fullscreen; clipboard-write"' : ""}></iframe>`),
+    ...layers.map((l) => `  <iframe id="layer-${l.id}" class="layer" src="${l.url !== undefined ? escapeHtml(webPageAddress(l.url)) : `layers/${l.id}/index.html`}" title="${escapeHtml(l.info.manifest.name || l.id)}"${l.url !== undefined ? ' allow="autoplay; encrypted-media; fullscreen; picture-in-picture; clipboard-write"' : ""}></iframe>`),
     '  <script id="composer-layout" type="application/json">',
     "  " + JSON.stringify(layout).replace(/</g, "\\u003c"),
     "  </script>",

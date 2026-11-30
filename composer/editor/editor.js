@@ -8,7 +8,7 @@
 // The widgets run with this page's origin, as they do together in iCUE: load only widgets you
 // trust.
 
-import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost, BACKGROUND_HELP, isTabGroup, allLayers, RUNTIME_FILES } from "../core/compose.js";
+import { SLOTS, attr, readWidget, layerIdFor, compose, backgroundKind, webPageHost, webPageAddress, youtubeVideo, BACKGROUND_HELP, isTabGroup, allLayers, RUNTIME_FILES } from "../core/compose.js";
 
 // tabs.js (loaded by the page as a classic script) draws the tab bars, as in the composed widget.
 const ComposerTabs = window.ComposerTabs;
@@ -684,7 +684,7 @@ function fitZoom() {
 
 function makeFrame(id) {
   const frame = document.createElement("iframe");
-  frame.setAttribute("allow", "autoplay");
+  frame.setAttribute("allow", "autoplay; encrypted-media; fullscreen; picture-in-picture");
   frame.addEventListener("load", () => {
     const current = allLayers(state.project).find((l) => l.uid === id);
     if (current) relay(current, "onICUEInitialized");
@@ -700,7 +700,7 @@ function makeGrip() {
 }
 
 function frameSrc(layer) {
-  return isWeb(layer) ? layer.url : vfsUrl(layer.widget, "index.html") + "?layer=" + encodeURIComponent(layer.uid);
+  return isWeb(layer) ? webPageAddress(layer.url) : vfsUrl(layer.widget, "index.html") + "?layer=" + encodeURIComponent(layer.uid);
 }
 
 function renderStage() {
@@ -1057,7 +1057,9 @@ function renderInspector() {
     box.append(field("Address", url));
     const note = document.createElement("p");
     note.className = "note";
-    note.textContent = "If the page stays blank here, the site does not let other pages show it. The address's host is added to the widget's permissions.";
+    note.textContent = youtubeVideo(layer.url)
+      ? "YouTube: played through a small page on this project's GitHub Pages, as iCUE's pages cannot show YouTube's player themselves (Error 153). YouTube's hosts are added to the widget's permissions."
+      : "If the page stays blank here, the site does not let other pages show it. The address's host is added to the widget's permissions.";
     box.append(note);
   }
 

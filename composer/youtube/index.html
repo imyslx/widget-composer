@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>YouTube for Widget Composer</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+    iframe { display: block; width: 100%; height: 100%; border: 0; }
+    p { margin: 16px; color: #aab; font: 14px/1.5 system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <script>
+    // Plays a YouTube video or playlist for a Widget Composer web page layer.
+    //
+    //   ?v=<video id>   ?list=<playlist id>   ?start=<seconds>
+    //
+    // iCUE's widgets are pages from file://, and YouTube's player refuses to play on a page that
+    // cannot say where it is ("Error 153"). This page, served over https, puts the player on itself,
+    // so YouTube sees this page as the one it is on. It opens nothing but YouTube's player, and
+    // only for ids of YouTube's own shape.
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var v = q.get("v") || "";
+      var list = q.get("list") || "";
+      var start = q.get("start") || "";
+      var hasVideo = /^[A-Za-z0-9_-]{11}$/.test(v);
+      var hasList = /^[A-Za-z0-9_-]{2,80}$/.test(list);
+      if (!hasVideo && !hasList) {
+        var p = document.createElement("p");
+        p.textContent = "No YouTube video here: this page needs ?v=<video id> or ?list=<playlist id>.";
+        document.body.appendChild(p);
+        return;
+      }
+      var params = new URLSearchParams({ autoplay: "1", playsinline: "1", rel: "0", origin: location.origin });
+      if (hasList) params.set("list", list);
+      if (/^\d{1,6}$/.test(start)) params.set("start", start);
+      var frame = document.createElement("iframe");
+      frame.title = "YouTube";
+      frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+      frame.allowFullscreen = true;
+      frame.src = "https://www.youtube.com/embed/" + (hasVideo ? v : "videoseries") + "?" + params.toString();
+      document.body.appendChild(frame);
+    })();
+  </script>
+</body>
+</html>

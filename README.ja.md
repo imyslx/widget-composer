@@ -1,0 +1,133 @@
+# XENEON EDGE widgets
+
+[English](README.md)
+
+CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、iCUE 5 の HTML ウィジェットと、
+ウィジェットをまとめるツールです。
+
+| | 中身 |
+|---|---|
+| [Ambient Window](#ambient-window) | 大きな時計と、ミックスできる環境音（雨・焚き火・風・雷・ホワイトノイズ） |
+| [Calendar Card](#calendar-card) | 日付と天気予報を、ガラスのカードで表示 |
+| [Widget Composer](#widget-composer) | 複数のウィジェット（と Web ページ）を1つのウィジェットにまとめ、画面の好きな位置に置く |
+| [Sound Lab](#sound-lab) | Ambient Window の音を聴いて調整するためのページ |
+
+Windows・iCUE 5.54・XENEON EDGE で作り、確かめています。XENEON EDGE の枠の大きさは
+S 840 x 344、M 840 x 696、L 1688 x 696、XL 2536 x 696 です。
+
+## ウィジェットの入れ方
+
+1. [icuewidget-cli](https://www.npmjs.com/package/icuewidget-cli) でパッケージを作ります。
+
+   ```sh
+   npm install -g icuewidget-cli
+   icuewidget package widgets/ambient-window -o dist/ambient-window.icuewidget
+   icuewidget package widgets/calendar-card -o dist/calendar-card.icuewidget
+   ```
+
+2. `.icuewidget` を iCUE に取り込み、XENEON EDGE の枠に置きます。
+
+## Ambient Window
+
+iCUE の背景（画像や動画）の上に、大きな時計と環境音を重ねるウィジェットです。
+
+- 音は Web Audio でその場で作っていて、音声ファイルはありません。画面のどこかをタップすると
+  鳴り始めます（iCUE では、ウィジェットが音を出す前にタップが要ります）。
+- 右下のボタンで開くミキサーには、音ごとのスライダー、全体の音量、ミュート、プリセット
+  （FOREST CAMP・RAINY TARP・RAINY STUDY・WINTER CABIN・FOCUS）があります。ミックスは、置いた
+  ウィジェットごとに覚えています。
+- iCUE の設定：
+  - **サウンド**：環境音のオン・オフ。オフのときはミキサーを隠します。
+  - **シーン**：シーン名のカードの位置（右上・左下・非表示）。
+  - **時計**：時計の表示、24時間制・12時間制、月日の表示、曜日の表示。
+
+## Calendar Card
+
+日付・曜日・年月と、今の天気・今日の最高と最低気温、天気予報（横に広い枠では7日、狭い枠では
+5日）を出すカードです。
+
+- iCUE の設定：場所（都市名で検索）、°C・°F、背景のスタイル（不透明・バランス・リッチ・ライト）。
+- 天気のデータは [Open-Meteo.com](https://open-meteo.com/) を使っています（API キーは要りません）。
+
+## Widget Composer
+
+iCUE は、ウィジェットを1つずつ枠に置きます。Composer は、複数のウィジェットを **1つの**
+ウィジェットにまとめ、それぞれを好きな位置・大きさ・重ね順で置けるようにします。ブラウザの中だけで
+動き、読み込んだものをどこかへ送ることはありません。
+
+**編集画面を開く：** https://imyslx.github.io/xeneon-edge/composer/editor/
+（自分の PC で動かすこともできます。下を見てください）
+
+1. **ウィジェットを読み込む**：`.icuewidget` のパッケージかウィジェットのフォルダを読み込みます
+   （ページにドロップしても読み込めます）。iCUE に入れたウィジェットは
+   `%APPDATA%\Corsair\CUE5\html_widgets` にあります。同じウィジェットの新しいバージョンを
+   読み込むと、それを使っているレイヤーが新しいほうに差し替わります。
+2. **レイヤーを足して、枠（S・M・L・XL）の上に置く**：ドラッグで動かし、角や辺のドラッグで大きさを
+   変えます。8px の格子に吸着し（Alt を押すと自由に置けます）、縦横の比率を保ちます（「Keep ratio」
+   をオフにするか、Shift を押すと自由に変えられます）。重ね順・透明度・タップを受けるか・設定の
+   初期値も、レイヤーごとに決められます。
+   - **+ Web page**：アドレスを指定して Web ページを出すレイヤーを足します。iCUE の iFrame
+     ウィジェットと同じことができます。
+   - **Allow outside**：レイヤーを枠の外へはみ出させて、一部だけを見せられます。
+3. **背景**（なくても構いません）：全部のレイヤーの後ろに、画像か WebM の動画を流します。
+   パッケージに入り、iCUE ではまとめたウィジェットの「背景」の設定で差し替えられます。
+4. **Export .icuewidget** で書き出し（作者と説明が要ります）、iCUE に取り込んで、選んだ大きさの
+   枠に置きます。
+
+読み込んだウィジェット・レイアウト・背景は、ブラウザに覚えています。**Save** と **Open** で、
+レイアウトをファイルに保存したり開いたりできます。
+
+### しくみ
+
+まとめたウィジェットのページの上で、レイヤーはそれぞれ iframe になります。ウィジェットのファイルは
+そのままコピーしています。iCUE はいちばん外側のページにしか通知を送らないので、まとめたウィジェットが、
+iCUE のデータと通知を各レイヤーへ中継します。レイヤーの設定は `<レイヤー>__<名前>` に名前を変え
+（同じウィジェットを2つ並べてもぶつかりません）、iCUE の設定画面では「<ウィジェット> - <グループ>」に
+まとめて出します。manifest の権限はまとめ、Web ページのホストも権限に足します。
+
+[composer/cli.mjs](composer/cli.mjs) は、レイアウトのファイルからコマンドラインで組み立てます
+（`node composer/cli.mjs <layout.json>`）。例は [composer/examples/desk.json](composer/examples/desk.json)
+です。
+
+### できないこと・注意
+
+- iCUE のウィジェットで再生できる動画は **WebM（VP8・VP9）だけ**です。H.264 の mp4 はウィジェットの
+  中では再生できません（iCUE の画面全体の背景なら再生できます）。先に変換してください。たとえば
+  `ffmpeg -i in.mp4 -c:v libvpx-vp9 -crf 30 -b:v 0 -an out.webm` です。
+- iCUE に組み込まれたウィジェット（通知・iFrame など）は HTML のウィジェットではないので、
+  読み込めません。iFrame ウィジェットの代わりには、Web ページのレイヤーを使ってください。
+- CORSAIR の標準の HTML ウィジェットは、自分のフォルダの外にある共通のファイルを使っているので、
+  まだ対応していません。
+- iCUE のプラグインを使うウィジェットには、プラグインの通知が届きません。
+- レイヤーを大きくすると、ウィジェットやページが広い場所を使えるようになるだけで、中身は拡大
+  されません。
+- 全部のレイヤーは、iCUE の中と同じく1つのオリジンで動きます。信頼できるウィジェットだけを
+  読み込んでください。
+
+### 編集画面を自分の PC で動かす
+
+編集画面は、プレビューに Service Worker を使うので、Web サーバー経由で開く必要があります。
+このフォルダで
+
+```sh
+python -m http.server 8000
+```
+
+を実行して、http://localhost:8000/composer/editor/ を開きます。
+
+## Sound Lab
+
+[tools/sound-lab/index.html](tools/sound-lab/index.html) は、Ambient Window の音を鳴らし、
+音ごとのすべての設定をスライダーで動かせるページです（画面は日本語です）。同じフォルダのスクリプトで
+音を測れます（`node tools/sound-lab/profile.mjs`・`check-levels.mjs`・`check-bands.mjs`）。
+
+## 注意
+
+- CORSAIR とは関係のない、個人の制作物です。CORSAIR・iCUE・XENEON は CORSAIR の商標です。
+- Composer には、ほかの人のウィジェットは入っていません。各自が持っているものを読み込んで使います。
+  ほかのウィジェットには、それぞれのライセンスや規約があり、手を加えたり配ったりすることが
+  認められていない場合があります。まとめたものは、自分で使う範囲に留めてください。
+
+## ライセンス
+
+[MIT](LICENSE)

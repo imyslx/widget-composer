@@ -1,0 +1,130 @@
+# XENEON EDGE widgets
+
+[日本語](README.ja.md)
+
+Widgets and a widget composer for the CORSAIR XENEON EDGE (the 2560 x 720 touch screen), made for
+iCUE 5's HTML widgets.
+
+| | What it is |
+|---|---|
+| [Ambient Window](#ambient-window) | A large clock and ambient sounds you can mix (rain, fire, wind, thunder, white noise) |
+| [Calendar Card](#calendar-card) | The date and the weather forecast on a glass card |
+| [Widget Composer](#widget-composer) | Puts several widgets (and web pages) into one widget, placed freely on the screen |
+| [Sound Lab](#sound-lab) | A page to hear and tune Ambient Window's sounds |
+
+Made and checked on Windows with iCUE 5.54 and a XENEON EDGE. The slots of the XENEON EDGE are
+S 840 x 344, M 840 x 696, L 1688 x 696 and XL 2536 x 696.
+
+## Installing a widget
+
+1. Make the package with [icuewidget-cli](https://www.npmjs.com/package/icuewidget-cli):
+
+   ```sh
+   npm install -g icuewidget-cli
+   icuewidget package widgets/ambient-window -o dist/ambient-window.icuewidget
+   icuewidget package widgets/calendar-card -o dist/calendar-card.icuewidget
+   ```
+
+2. Import the `.icuewidget` file into iCUE and place the widget on a XENEON EDGE slot.
+
+## Ambient Window
+
+A large clock over iCUE's own background (an image or a video), with ambient sounds.
+
+- The sounds are made in real time with Web Audio; there are no audio files. Tap anywhere to
+  start them (iCUE needs a tap before a widget may play sound).
+- The mixer (the button at the bottom right) has a slider for each sound, a master volume, mute,
+  and presets: FOREST CAMP, RAINY TARP, RAINY STUDY, WINTER CABIN and FOCUS. The mix is kept for
+  each placed widget.
+- Settings in iCUE:
+  - **Sound**: Ambient Sound on or off. When it is off, the mixer is hidden.
+  - **Scene**: where the scene card goes (top right, bottom left, or hidden).
+  - **Clock**: show the clock, 24 h or 12 h, show the date, show the weekday.
+
+## Calendar Card
+
+The date, the weekday, the month and year, the weather now with today's high and low, and the
+forecast (7 days on wide slots, 5 on narrow ones).
+
+- Settings in iCUE: the location (search by city), °C or °F, and the background style (Opaque,
+  Balanced, Rich or Light glass).
+- Weather data by [Open-Meteo.com](https://open-meteo.com/) (no API key needed).
+
+## Widget Composer
+
+iCUE places each widget in its own slot. The Composer puts several widgets into **one** widget,
+where each can be anywhere, any size, in front of or behind the others. It runs in your browser:
+nothing you load is uploaded.
+
+**Open the editor:** https://imyslx.github.io/xeneon-edge/composer/editor/ (or run it yourself,
+see below).
+
+1. **Load widgets**: an `.icuewidget` package or a widget folder (or drop them on the page).
+   Widgets installed in iCUE are in `%APPDATA%\Corsair\CUE5\html_widgets`. Loading a newer
+   version of a widget moves the layers that use it to the new one.
+2. **Add layers** and place them on the slot (S, M, L or XL): drag to move, drag a corner or a
+   side to resize. Layers snap to 8 px (hold Alt to place freely) and keep their width to height
+   ratio (turn off "Keep ratio", or hold Shift). Set each layer's order, opacity, whether it takes
+   taps, and its starting settings.
+   - **+ Web page** adds a layer that shows a web page by its address, like iCUE's own iFrame
+     widget.
+   - **Allow outside** lets a layer stick out of the slot, to show only a part of it.
+3. **Background** (optional): an image or a WebM video behind all layers. It goes in the package;
+   in iCUE, the composed widget's Background setting can replace it.
+4. **Export .icuewidget** (an author and a description are needed), import it into iCUE and place
+   it on the slot size you chose.
+
+The loaded widgets, the layout and the background are kept in the browser. **Save** and **Open**
+write and read the layout as a file.
+
+### How it works
+
+Each layer is an iframe on the composed widget's page; the widgets' own files are copied as they
+are. iCUE calls only the top page's events, so the composed widget passes iCUE's data and events
+on to each layer. Each layer's settings are renamed `<layer>__<name>` (so even two copies of the
+same widget do not clash) and grouped as "<widget> - <group>" in iCUE's settings. The manifests'
+permissions are merged, and a web page's host is added to them.
+
+[composer/cli.mjs](composer/cli.mjs) composes a layout file from the command line
+(`node composer/cli.mjs <layout.json>`); [composer/examples/desk.json](composer/examples/desk.json)
+is an example.
+
+### Limits
+
+- iCUE's widgets play video only as **WebM (VP8 or VP9)**. An H.264 mp4 does not play in a widget
+  (iCUE's own screen background does play it), so convert it first, for example with
+  `ffmpeg -i in.mp4 -c:v libvpx-vp9 -crf 30 -b:v 0 -an out.webm`.
+- Widgets built into iCUE (Notifications, iFrame and the like) are not HTML widgets and cannot be
+  loaded. Use a web page layer instead of the iFrame widget.
+- CORSAIR's standard HTML widgets use shared files outside their own folder, and are not
+  supported yet.
+- Widgets that need iCUE plugins get no plugin events.
+- A layer made larger gives the widget or page more room; its content is not zoomed.
+- All layers run with one origin, as they do together in iCUE. Load only widgets you trust.
+
+### Running the editor yourself
+
+The editor needs a web server (its previews use a service worker). From this folder:
+
+```sh
+python -m http.server 8000
+```
+
+then open http://localhost:8000/composer/editor/.
+
+## Sound Lab
+
+[tools/sound-lab/index.html](tools/sound-lab/index.html) plays Ambient Window's sounds and has a
+slider for every setting of every sound (the page is in Japanese). The scripts next to it measure
+the sounds (`node tools/sound-lab/profile.mjs`, `check-levels.mjs`, `check-bands.mjs`).
+
+## Notes
+
+- Not affiliated with or endorsed by CORSAIR. CORSAIR, iCUE and XENEON are trademarks of CORSAIR.
+- The Composer includes no one else's widgets: you load your own copies. Other widgets keep their
+  own licenses and terms, which may not allow changing or sharing them. Compose them for your own
+  use.
+
+## License
+
+[MIT](LICENSE)

@@ -2,18 +2,15 @@
   "en": {
     "translation": {
       "Ambient Window": "Ambient Window",
-      "Clock": "Clock",
       "Show Clock": "Show Clock",
       "Time Format": "Time Format",
       "12h": "12h",
       "24h": "24h",
-      "Scene": "Scene",
       "Show Date": "Show Date",
       "Show Weekday": "Show Weekday",
       "Scene Card Position": "Scene Card Position",
       "Top Right": "Top Right",
       "Bottom Left": "Bottom Left",
-      "Sound": "Sound",
       "Ambient Sound": "Ambient Sound",
       "Hidden": "Hidden"
     }
@@ -21,18 +18,15 @@
   "ja": {
     "translation": {
       "Ambient Window": "Ambient Window",
-      "Clock": "時計",
       "Show Clock": "時計を表示",
       "Time Format": "時刻の表示",
       "12h": "12時間制",
       "24h": "24時間制",
-      "Scene": "シーン",
       "Show Date": "月日を表示",
       "Show Weekday": "曜日を表示",
       "Scene Card Position": "シーン名の位置",
       "Top Right": "右上",
       "Bottom Left": "左下",
-      "Sound": "サウンド",
       "Ambient Sound": "環境音",
       "Hidden": "非表示"
     }

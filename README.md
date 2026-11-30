@@ -69,6 +69,8 @@ see below).
    - **+ Web page** adds a layer that shows a web page by its address, like iCUE's own iFrame
      widget.
    - **Allow outside** lets a layer stick out of the slot, to show only a part of it.
+   - **Content**: a layer (or a tab) is laid out again at its box's size (Resize), or drawn at a
+     content size you set and zoomed to fit its box (Scale), so it keeps its look at any size.
    - **Make a tab group** turns a layer into a tab group: layers added to it share its place,
      and a bar of buttons picks which one shows (the others keep running). The bar goes at the
      top, the bottom or a side, aligned left or right, with text, icons, both, or dots; each tab
@@ -104,7 +106,8 @@ is an example.
 - CORSAIR's standard HTML widgets use shared files outside their own folder, and are not
   supported yet.
 - Widgets that need iCUE plugins get no plugin events.
-- A layer made larger gives the widget or page more room; its content is not zoomed.
+- A layer made larger gives the widget or page more room; to zoom its content instead, set its
+  Content to Scale.
 - All layers run with one origin, as they do together in iCUE. Load only widgets you trust.
 
 ### Running the editor yourself

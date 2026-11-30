@@ -807,6 +807,26 @@ function renderGroup(group, index, holder, alive) {
   placeLayer(group, g.el, index);
 }
 
+// A frame fills its box, or, with fit "scale", is drawn at the layer's content size and zoomed
+// to fit the box (keeping its proportions, centred), as in the composed widget.
+function fitFrame(frame, layer, boxWidth, boxHeight) {
+  const s = frame.style;
+  const c = layer.fit === "scale" && layer.contentSize;
+  if (!c) {
+    s.left = s.top = "0";
+    s.width = s.height = "100%";
+    s.transform = "";
+    return;
+  }
+  const z = Math.min(boxWidth / c.width, boxHeight / c.height);
+  s.left = (boxWidth - c.width * z) / 2 + "px";
+  s.top = (boxHeight - c.height * z) / 2 + "px";
+  s.width = c.width + "px";
+  s.height = c.height + "px";
+  s.transformOrigin = "0 0";
+  s.transform = `scale(${z})`;
+}
+
 // Where a tab group's bar and tabs go inside its element, and which tab shows.
 function placeGroupInside(group, g) {
   const local = { ...group, x: 0, y: 0 };
@@ -818,6 +838,7 @@ function placeGroupInside(group, g) {
     if (!f || f.parent !== group.uid) return;
     put(f.el.style, content);
     f.el.style.visibility = i === active ? "visible" : "hidden";
+    fitFrame(f.frame, m, content.width, content.height);
   });
   if (g.bar) {
     put(g.bar.style, ComposerTabs.barRect(local));
@@ -841,6 +862,9 @@ function placeLayer(layer, el, index) {
   if (isTabGroup(layer)) {
     const g = state.groupEls.get(layer.uid);
     if (g) placeGroupInside(layer, g);
+  } else {
+    const f = state.frames.get(layer.uid);
+    if (f) fitFrame(f.frame, layer, layer.width, layer.height);
   }
 }
 
@@ -1047,6 +1071,8 @@ function renderInspector() {
   taps.onchange = () => { layer.interactive = taps.checked; saveProject(); };
   box.append(field("Takes taps", taps));
 
+  contentControls(box, layer, group);
+
   // tabs: make this layer a tab group, put it in one, or take it out of its group
   const tabs = document.createElement("div");
   tabs.className = "row";
@@ -1078,6 +1104,53 @@ function renderInspector() {
   box.append(field("", remove));
 
   if (w) renderSettings(box, layer, w);
+}
+
+// How the layer's content meets its box: laid out at the box's size (Resize), or drawn at a set
+// size and zoomed to fit (Scale). Scale starts from the box's size now, so nothing moves at first.
+function contentControls(box, layer, group) {
+  const boxSize = () => (group ? ComposerTabs.contentRect(group) : layer);
+  const apply = () => { saveProject(); renderStage(); renderInspector(); };
+  box.append(field("Content", selectControl([["resize", "Resize to fit (lay out again)"], ["scale", "Scale to fit (zoom)"]], layer.fit === "scale" ? "scale" : "resize", (v) => {
+    if (v === "scale") {
+      const b = boxSize();
+      layer.fit = "scale";
+      layer.contentSize = layer.contentSize || { width: Math.round(b.width), height: Math.round(b.height) };
+    } else {
+      delete layer.fit;
+    }
+    apply();
+  })));
+  if (layer.fit !== "scale") return;
+  const size = document.createElement("div");
+  size.className = "row";
+  for (const key of ["width", "height"]) {
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "100";
+    input.max = "8000";
+    input.value = layer.contentSize[key];
+    input.style.width = "76px";
+    input.title = key === "width" ? "Content width" : "Content height";
+    input.onchange = () => {
+      layer.contentSize[key] = Math.max(100, Math.min(8000, Math.round(Number(input.value) || 0)));
+      apply();
+    };
+    size.append(input);
+    if (key === "width") size.append("x");
+  }
+  const now = document.createElement("button");
+  now.className = "small";
+  now.textContent = "Box size";
+  now.title = "Use the box's size now (zoom 100%)";
+  now.onclick = () => { const b = boxSize(); layer.contentSize = { width: Math.round(b.width), height: Math.round(b.height) }; apply(); };
+  size.append(now);
+  box.append(field("Content size", size, true));
+  const b = boxSize();
+  const note = document.createElement("p");
+  note.className = "note";
+  note.textContent = `The ${group ? "tab" : "layer"} is drawn at this size and zoomed to fit its box: now ${Math.round(Math.min(b.width / layer.contentSize.width, b.height / layer.contentSize.height) * 100)}%. A bigger size shows more of it, smaller.`;
+  box.append(note);
 }
 
 function renderGroupInspector(box, group) {

@@ -20,7 +20,9 @@
 // Layout (the project): { id, name, author, version, description, canvas: { width, height },
 //   layers: [{ id, widget, x, y, width, height, opacity, interactive, visible, settings }] },
 //   front last. settings: { name: JS expression } replaces a setting's starting value. A web page
-//   layer has url (http or https) instead of widget. A tab group is an entry
+//   layer has url (http or https) instead of widget. A layer with fit "scale" and contentSize
+//   { width, height } is drawn at that size and zoomed to fit its place, instead of being laid out
+//   at its place's size. A tab group is an entry
 //   { kind: "tabs", id, x, y, width, height, opacity, visible, position, align, buttons, active,
 //   members: [layer with label and icon] }, its members being layers placed by the group.
 
@@ -197,6 +199,10 @@ export function checkProject(project, widgets) {
     if (layer.id === "composer") problems.push("the layer id 'composer' is kept for the composed widget's own settings");
     if (ids.has(layer.id)) problems.push(`layer id '${layer.id}' is used twice`);
     ids.add(layer.id);
+    if (layer.fit === "scale") {
+      const c = layer.contentSize || {};
+      if (!(c.width >= 100 && c.width <= 8000 && c.height >= 100 && c.height <= 8000)) problems.push(`layer '${layer.id}': the content size for scaling should be 100 to 8000 px each way`);
+    }
     if (layer.url !== undefined) {
       if (!webPageHost(layer.url)) problems.push(`layer '${layer.id}': the web page address should start with http:// or https://`);
     } else if (!widgets.has(layer.widget)) {
@@ -383,6 +389,7 @@ export function compose(project, widgets, runtime, background = null) {
       interactive: !!l.interactive,
       web: l.url !== undefined,
       group: l.group || null,
+      scale: l.fit === "scale" && l.contentSize ? { width: l.contentSize.width, height: l.contentSize.height } : null,
       properties: l.info.properties.map((p) => p.name)
     }))
   };

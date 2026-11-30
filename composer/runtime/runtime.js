@@ -77,7 +77,20 @@ function composerPlace() {
     var s = composerFrame(layer).style;
     var g = layer.group ? composerGroups[layer.group] : null;
     var shown = !g || g.group.members[g.active] === layer.id;
-    put(s, g ? ComposerTabs.contentRect(g.group) : layer);
+    var box = g ? ComposerTabs.contentRect(g.group) : layer;
+    if (layer.scale) {
+      // drawn at its content size and zoomed to fit the box (keeping its proportions, centred)
+      var c = layer.scale, z = Math.min(box.width / c.width, box.height / c.height) * k;
+      s.left = ox + box.x * k + (box.width * k - c.width * z) / 2 + "px";
+      s.top = oy + box.y * k + (box.height * k - c.height * z) / 2 + "px";
+      s.width = c.width + "px";
+      s.height = c.height + "px";
+      s.transformOrigin = "0 0";
+      s.transform = "scale(" + z + ")";
+    } else {
+      put(s, box);
+      s.transform = "";
+    }
     s.opacity = String(layer.opacity);
     s.zIndex = String(2 * i + 1);
     s.visibility = shown ? "visible" : "hidden";

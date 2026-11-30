@@ -344,8 +344,14 @@ export function compose(project, widgets, runtime, background = null) {
   };
   if (!manifest.min_app_version) delete manifest.min_app_version;
   if (modules.length) manifest.modules = modules;
+  // iCUE's plugins (such as its sensors) are asked for by the composed widget, and iCUE puts them
+  // on its page only: a layer reads them from there (PC Status does), as nothing passes a plugin's
+  // own events on to the layers
   const plugins = [...new Set(layers.flatMap((l) => l.info.manifest.required_plugins || []))];
-  if (plugins.length) warnings.push(`layers need iCUE plugins (${plugins.join(", ")}); the composer does not pass plugin events on yet`);
+  if (plugins.length) {
+    manifest.required_plugins = plugins;
+    warnings.push(`layers use iCUE plugins (${plugins.join(", ")}): a layer must read them from the page holding it, as a plugin's own events do not reach the layers`);
+  }
 
   // the packaged background
   let packaged = null;

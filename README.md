@@ -53,8 +53,14 @@ forecast (7 days on wide slots, 5 on narrow ones).
 - **Event chime**: a short two-note chime at the start of the next event, or 1, 3, 5, 10 or 15
   minutes before it. It is off until you choose a time; choosing one plays it once, so you hear
   what it sounds like.
+- **Alert highlight**: from the chime until the event starts, the card stands out in one of three
+  ways. *Orange Flash*: the background flashes orange three times, then the event's line stays on
+  an orange band. *Light Around the Edge*: a light runs three times around the card's edge, then
+  the edge stays orange. *Event Up Top*: the date and the weather give way to the event in large
+  type. Only the first few seconds move. Choosing one shows it for six seconds.
 - Settings in iCUE: the location (search by city), °C or °F, the background style (Opaque,
-  Balanced, Rich or Light glass), Show Next Event, Calendar Links (iCal), and Event Chime.
+  Balanced, Rich or Light glass), Show Next Event, Calendar Links (iCal), Event Chime, and Alert
+  Highlight.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/) (no API key needed).
 
 ### Calendar companion

@@ -262,7 +262,8 @@ export function compose(project, widgets, runtime, background = null) {
     const ownGroups = info.groups.length ? info.groups : info.properties.length ? [{ title: `'${widgetName}'`, properties: info.properties.map((p) => p.name) }] : [];
     for (const g of ownGroups) {
       const title = parseTitle(g.title);
-      const composite = `${widgetName} - ${title.key}`.replace(/['"<>&]/g, "");
+      // "<widget> - <group>", or just the widget's name when its group is named after it
+      const composite = (title.key === widgetName ? widgetName : `${widgetName} - ${title.key}`).replace(/['"<>&]/g, "");
       titleKeys.push([composite, layer, title.key, title.tr]);
       const group = { ...g, title: `tr('${composite}')`, properties: (g.properties || []).map((n) => `${layer.id}__${n}`) };
       groups.push(group);
@@ -299,7 +300,7 @@ export function compose(project, widgets, runtime, background = null) {
     for (const lang of languages) {
       const own = (layer.info.translation[lang] && layer.info.translation[lang].translation) || {};
       const named = own[widgetName] || widgetName;
-      translation[lang].translation[composite] = `${named} - ${isTr && own[key] ? own[key] : key}`;
+      translation[lang].translation[composite] = key === widgetName ? named : `${named} - ${isTr && own[key] ? own[key] : key}`;
     }
   }
 

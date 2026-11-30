@@ -9,6 +9,7 @@ CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、iCUE 
 |---|---|
 | [Ambient Window](#ambient-window) | 大きな時計と、ミックスできる環境音（雨・焚き火・風・雷・ホワイトノイズ） |
 | [Calendar Card](#calendar-card) | 日付と天気予報、次の予定を、ガラスのカードで表示 |
+| [PC Status](#pc-status) | CPU・メモリ・ファン・GPU・FPS・ビデオメモリを、ひと目で |
 | [Widget Composer](#widget-composer) | 複数のウィジェット（と Web ページ）を1つのウィジェットにまとめ、画面の好きな位置に置く |
 | [Sound Lab](#sound-lab) | Ambient Window の音を聴いて調整するためのページ |
 
@@ -23,6 +24,7 @@ S 840 x 344、M 840 x 696、L 1688 x 696、XL 2536 x 696 です。
    npm install -g icuewidget-cli
    icuewidget package widgets/ambient-window -o dist/ambient-window.icuewidget
    icuewidget package widgets/calendar-card -o dist/calendar-card.icuewidget
+   icuewidget package widgets/pc-status -o dist/pc-status.icuewidget
    ```
 
 2. `.icuewidget` を iCUE に取り込み、XENEON EDGE の枠に置きます。
@@ -64,7 +66,8 @@ iCUE の背景（画像や動画）の上に、大きな時計と環境音を重
 
 iCUE のウィジェットは、カレンダーの iCal のリンクを自分では読めません（カレンダーのサービスが、
 ほかのページからの読み込みを許していないため）。そこで、同じ PC で動く小さな Node.js のプログラムが、
-カードの代わりにリンクを読みます：[companions/calendar](companions/calendar)。
+カードの代わりにリンクを読みます：[companions/calendar](companions/calendar)。メモリの使用量を
+[PC Status](#pc-status) のカードに答えるのも、この companion です。
 
 1. [Node.js](https://nodejs.org/) 18 以降を入れてから、次を実行します。
 
@@ -96,6 +99,26 @@ iCUE のウィジェットは、カレンダーの iCal のリンクを自分で
 
 繰り返しの予定、その例外、タイムゾーンは [ical.js](https://github.com/kewisch/ical.js)（MPL-2.0）で
 読んでいます。`npm install` でダウンロードされます。
+
+## PC Status
+
+CPU・MEMORY・FAN と GPU・FPS・VRAM の6つのマスに、大きな数字と小さな行を出し、後ろに直近1分の推移を
+描くカードです。
+
+- **CPU**：負荷。下の行は、パッケージの温度と、いちばん熱いコアの温度。
+- **MEMORY**：メモリの使用率。下の行は GB。iCUE のセンサーはウィジェットにメモリの使用量を渡さない
+  ので、[カレンダーの companion](#カレンダーの-companion) から読みます。companion が動いていないときは、
+  その旨を出します。
+- **FAN**：マザーボードのファンの1つ。下の行は、ほかのファンの回転数の幅。iCUE はどれが CPU ファンかを
+  渡さないので、大きく出すファンを設定（大きく出すファン）で選びます。
+- **GPU**：負荷。下の行は温度。
+- **FPS**：ゲーム中のフレームレートと、1フレームにかかる時間。
+- **VRAM**：ビデオメモリの使用率。
+- iCUE の設定：背景のスタイル（Calendar Card と同じ）、大きく出すファン。
+- 値は iCUE のセンサーから読みます。iCUE は、センサーを Windows のサービス「Corsair CpuIdService」で
+  読んでいます。iCUE でセンサーがすべて「使用不可」になるときは、このサービスのスタートアップの種類が
+  「無効」になっていないかを確かめ（iCUE の設定は「手動」）、iCUE を終了して起動し直してください。
+- iCUE がウィジェットに渡すのは、センサーの一部です。消費電力などは入っていません。
 
 ## Widget Composer
 
@@ -153,7 +176,8 @@ iCUE のデータと通知を各レイヤーへ中継します。レイヤーの
   読み込めません。iFrame ウィジェットの代わりには、Web ページのレイヤーを使ってください。
 - CORSAIR の標準の HTML ウィジェットは、自分のフォルダの外にある共通のファイルを使っているので、
   まだ対応していません。
-- iCUE のプラグインを使うウィジェットには、プラグインの通知が届きません。
+- iCUE のプラグイン（センサーなど）は、まとめたウィジェットのページにだけ渡されます。そこから読む
+  レイヤーは動きます（PC Status はこの形です）。プラグイン自身の通知を待つレイヤーには、通知が届きません。
 - レイヤーを大きくすると、ウィジェットやページが広い場所を使えるようになります。中身ごと拡大・
   縮小したいときは、Content を Scale にしてください。
 - 全部のレイヤーは、iCUE の中と同じく1つのオリジンで動きます。信頼できるウィジェットだけを

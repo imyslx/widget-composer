@@ -9,6 +9,7 @@ puts several widgets together into one.
 |---|---|
 | [Ambient Window](#ambient-window) | A large clock and ambient sounds you can mix (rain, fire, wind, thunder, white noise) |
 | [Calendar Card](#calendar-card) | The date, the weather forecast and your next event on a glass card |
+| [PC Status](#pc-status) | CPU, memory, fan, GPU, FPS and video memory at a glance |
 | [Widget Composer](#widget-composer) | Puts several widgets (and web pages) into one widget, placed freely on the screen |
 | [Sound Lab](#sound-lab) | A page to hear and tune Ambient Window's sounds |
 
@@ -23,6 +24,7 @@ S 840 x 344, M 840 x 696, L 1688 x 696 and XL 2536 x 696.
    npm install -g icuewidget-cli
    icuewidget package widgets/ambient-window -o dist/ambient-window.icuewidget
    icuewidget package widgets/calendar-card -o dist/calendar-card.icuewidget
+   icuewidget package widgets/pc-status -o dist/pc-status.icuewidget
    ```
 
 2. Import the `.icuewidget` file into iCUE and place the widget on a XENEON EDGE slot.
@@ -67,7 +69,8 @@ forecast (7 days on wide slots, 5 on narrow ones).
 
 iCUE's widgets cannot read a calendar's iCal link themselves (calendar services do not let other
 pages read them), so a small Node.js program on the same PC reads the links for the card:
-[companions/calendar](companions/calendar).
+[companions/calendar](companions/calendar). It also tells the [PC Status](#pc-status) card how
+much memory is in use.
 
 1. Install [Node.js](https://nodejs.org/) 18 or later, then:
 
@@ -98,6 +101,25 @@ shared files. The companion:
 
 Repeating events, their exceptions and time zones are read with
 [ical.js](https://github.com/kewisch/ical.js) (MPL-2.0), which `npm install` downloads.
+
+## PC Status
+
+Six tiles, CPU / MEMORY / FAN over GPU / FPS / VRAM: each a large number, a line under it, and the
+last minute drawn behind.
+
+- **CPU**: the load; below, the package temperature and the hottest core's.
+- **MEMORY**: the memory in use; below, in GB. iCUE's sensors do not give it to widgets, so it
+  comes from the [calendar companion](#calendar-companion); without the companion, the tile says so.
+- **FAN**: one of the board's fans; below, the range of the others. iCUE does not say which fan is
+  the CPU's, so choose the one shown large in the settings (Fan Shown Large).
+- **GPU**: the load; below, the temperature.
+- **FPS**: the frame rate while a game runs, and the time a frame takes.
+- **VRAM**: the video memory in use.
+- Settings in iCUE: the background style (as on the Calendar Card) and Fan Shown Large.
+- The values come from iCUE's sensors, which iCUE reads with its Windows service "Corsair
+  CpuIdService". If every sensor shows as unavailable in iCUE, check that the service's startup
+  type is not Disabled (iCUE's own is Manual), then quit iCUE and start it again.
+- iCUE gives widgets a chosen set of its sensors; power draw, for one, is not among them.
 
 ## Widget Composer
 
@@ -154,7 +176,8 @@ is an example.
   loaded. Use a web page layer instead of the iFrame widget.
 - CORSAIR's standard HTML widgets use shared files outside their own folder, and are not
   supported yet.
-- Widgets that need iCUE plugins get no plugin events.
+- iCUE's plugins (such as its sensors) are on the composed widget's page only. A layer that reads
+  them from there works (PC Status does); a layer that waits for a plugin's own events gets none.
 - A layer made larger gives the widget or page more room; to zoom its content instead, set its
   Content to Scale.
 - All layers run with one origin, as they do together in iCUE. Load only widgets you trust.

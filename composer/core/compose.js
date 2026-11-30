@@ -11,7 +11,8 @@
 //   - manifest.json and translation.json merged from the layers.
 //
 // Layout (the project): { id, name, author, version, description, canvas: { width, height },
-//   layers: [{ id, widget, x, y, width, height, opacity, interactive, visible }] }, front last.
+//   layers: [{ id, widget, x, y, width, height, opacity, interactive, visible, settings }] },
+//   front last. settings: { name: JS expression } replaces a setting's starting value.
 
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
@@ -31,7 +32,8 @@ function text(bytes) {
   return decoder.decode(bytes);
 }
 
-function attr(tag, name) {
+// An attribute of an HTML tag, as written (entities are not decoded).
+export function attr(tag, name) {
   const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(tag);
   return m ? (m[2] ?? m[3]) : undefined;
 }
@@ -132,8 +134,16 @@ export function compose(project, widgets, runtime) {
   for (const layer of layers) {
     const { info } = layer;
     for (const p of info.properties) {
-      let tag = p.tag.replace(/(\scontent\s*=\s*)("[^"]*"|'[^']*')/i, `$1"${layer.id}__${p.name}"`);
+      let tag = p.tag.replace(/(\scontent\s*=\s*)("[^"]*"|'[^']*')/i, (_, lead) => `${lead}"${layer.id}__${p.name}"`);
       if (!/\/>\s*$/.test(tag)) tag = tag.replace(/\s*>\s*$/, " />");
+      // a starting value chosen in the editor (a JS expression, as iCUE's data-default is)
+      if (layer.settings && Object.prototype.hasOwnProperty.call(layer.settings, p.name)) {
+        const expr = String(layer.settings[p.name]);
+        if (/["<>&]|[^\x20-\x7e]/.test(expr)) throw new Error(`layer '${layer.id}': the starting value of '${p.name}' has characters iCUE's settings reader rejects`);
+        tag = /\sdata-default\s*=/i.test(tag)
+          ? tag.replace(/(\sdata-default\s*=\s*)("[^"]*"|'[^']*')/i, (_, lead) => `${lead}"${expr}"`)
+          : tag.replace(/\s*\/>\s*$/, () => ` data-default="${expr}" />`);
+      }
       metas.push(tag.replace(/\s+/g, " "));
     }
     const widgetName = info.manifest.name || layer.id;

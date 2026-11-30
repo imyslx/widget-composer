@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Widget Composer</title>
+  <link rel="icon" href="../runtime/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="editor.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">Widget Composer</div>
+    <label>Name <input id="pName" spellcheck="false" /></label>
+    <label>ID <input id="pId" class="wide" spellcheck="false" /></label>
+    <label>Author <input id="pAuthor" spellcheck="false" /></label>
+    <label>Version <input id="pVersion" class="short" spellcheck="false" /></label>
+    <label>Slot
+      <select id="pSlot">
+        <option value="S">S 840 x 344</option>
+        <option value="M">M 840 x 696</option>
+        <option value="L">L 1688 x 696</option>
+        <option value="XL">XL 2536 x 696</option>
+      </select>
+    </label>
+    <div class="spacer"></div>
+    <div class="seg" id="mode" title="Edit: move and resize. Try: use the widgets (taps, sound).">
+      <button type="button" data-mode="edit" class="on">Edit</button>
+      <button type="button" data-mode="try">Try</button>
+    </div>
+    <button type="button" id="projectNew">New</button>
+    <button type="button" id="projectOpen">Open</button>
+    <button type="button" id="projectSave">Save</button>
+    <button type="button" id="export" class="primary">Export .icuewidget</button>
+  </header>
+
+  <main class="main">
+    <aside class="side left">
+      <section>
+        <h2>Widgets</h2>
+        <div class="row">
+          <button type="button" id="loadPackage">+ Package</button>
+          <button type="button" id="loadFolder">+ Folder</button>
+        </div>
+        <ul id="widgetList" class="list"></ul>
+        <p class="hint" id="widgetHint">
+          Load a widget package (.icuewidget) or a widget folder, or drop them here.
+          Widgets installed in iCUE are in %APPDATA%\Corsair\CUE5\html_widgets.
+        </p>
+      </section>
+      <section>
+        <h2>Layers <span class="sub">front first</span></h2>
+        <ul id="layerList" class="list"></ul>
+      </section>
+      <section>
+        <h2>Preview background</h2>
+        <div class="row">
+          <button type="button" id="loadBackdrop">Image or video</button>
+          <button type="button" id="clearBackdrop">Clear</button>
+        </div>
+        <p class="hint">Only for looking here; it is not exported. Set the background itself in iCUE.</p>
+      </section>
+    </aside>
+
+    <section class="stage-area" id="stageArea">
+      <div class="stage" id="stage">
+        <div class="canvas" id="canvas">
+          <div class="backdrop" id="backdrop"></div>
+          <div id="layers"></div>
+        </div>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+
+    <aside class="side right" id="inspector"></aside>
+  </main>
+
+  <input type="file" id="packageInput" accept=".icuewidget,.zip" multiple hidden />
+  <input type="file" id="folderInput" webkitdirectory hidden />
+  <input type="file" id="backdropInput" accept="image/*,video/*" hidden />
+  <input type="file" id="projectInput" accept=".json,application/json" hidden />
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

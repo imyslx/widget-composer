@@ -1,0 +1,228 @@
+:root {
+  --bg: #0b1116;
+  --panel: #121b22;
+  --panel-2: #18232c;
+  --line: #2a3a46;
+  --text: #e3edf5;
+  --sub: #93a8b7;
+  --accent: #efb56a;
+  --sel: #6fd3e8;
+  --bad: #ff8a7a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 "Segoe UI", system-ui, sans-serif;
+}
+
+body { display: flex; flex-direction: column; }
+
+button, input, select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+button { padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--sub); }
+button.primary { background: #3a2a14; border-color: var(--accent); color: var(--accent); }
+button.danger { color: var(--bad); }
+button.small { padding: 2px 7px; font-size: 12px; }
+input, select { padding: 4px 6px; }
+input[type="checkbox"], input[type="range"] { padding: 0; }
+input[type="range"] { accent-color: var(--accent); }
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.bar label { display: flex; align-items: center; gap: 6px; color: var(--sub); }
+.bar input { width: 120px; }
+.bar input.wide { width: 220px; }
+.bar input.short { width: 64px; }
+.brand { font-weight: 600; letter-spacing: 0.04em; margin-right: 6px; }
+.spacer { flex: 1; }
+
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; }
+.seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.seg button.on { background: #1d3a44; border-color: var(--sel); color: var(--sel); }
+
+.main { flex: 1; display: flex; min-height: 0; }
+
+.side {
+  width: 270px;
+  flex: none;
+  overflow-y: auto;
+  padding: 10px 12px;
+  background: var(--panel);
+}
+
+.side.left { border-right: 1px solid var(--line); }
+.side.right { border-left: 1px solid var(--line); width: 300px; }
+
+.side h2 {
+  margin: 14px 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+
+.side h2 .sub { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.side section:first-child h2 { margin-top: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.hint { color: var(--sub); font-size: 12px; margin: 8px 0 0; }
+
+.list { list-style: none; margin: 8px 0 0; padding: 0; }
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+.list li .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list li .meta { color: var(--sub); font-size: 11px; }
+.list li.sel { border-color: var(--sel); }
+.list li.missing { border-color: var(--bad); }
+.list li.hidden-layer .grow { opacity: 0.5; }
+
+.stage-area {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 40%, #13202a, #070b0f 70%);
+}
+
+.stage-area.dropping { outline: 2px dashed var(--accent); outline-offset: -10px; }
+
+.stage { position: relative; }
+
+/* The widgets' pages have the normal colour scheme; if their frames had another one, Chromium
+   would paint them an opaque background instead of letting the slot show through. */
+.canvas {
+  color-scheme: normal;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background:
+    linear-gradient(45deg, #0e151b 25%, transparent 25%, transparent 75%, #0e151b 75%),
+    linear-gradient(45deg, #0e151b 25%, transparent 25%, transparent 75%, #0e151b 75%),
+    #111a21;
+  background-size: 48px 48px;
+  background-position: 0 0, 24px 24px;
+  outline: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.backdrop, .backdrop > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.layer { position: absolute; }
+.layer iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.grip {
+  position: absolute;
+  inset: 0;
+  cursor: move;
+  outline: 1px dashed rgba(147, 168, 183, 0.35);
+}
+.try .grip { display: none; }
+.layer.sel .grip { outline: 2px solid var(--sel); }
+.grip .tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 8px;
+  font-size: calc(12px * var(--inv, 1));
+  background: rgba(10, 18, 24, 0.75);
+  color: var(--sub);
+  pointer-events: none;
+}
+.layer.sel .grip .tag { color: var(--sel); }
+.grip i {
+  position: absolute;
+  display: none;
+  width: calc(14px * var(--inv, 1));
+  height: calc(14px * var(--inv, 1));
+  background: var(--sel);
+  border: calc(2px * var(--inv, 1)) solid #0b1116;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.layer.sel .grip i { display: block; }
+.grip i[data-h="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.grip i[data-h="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.grip i[data-h="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.grip i[data-h="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+.grip i[data-h="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.grip i[data-h="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.grip i[data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.grip i[data-h="w"] { left: 0; top: 50%; cursor: ew-resize; }
+
+.status {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+.status.error { color: var(--bad); }
+
+.empty {
+  position: absolute;
+  color: var(--sub);
+  text-align: center;
+  pointer-events: none;
+}
+
+.field { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px; margin: 6px 0; }
+.field > span:first-child { color: var(--sub); }
+.field.wide { grid-template-columns: 1fr; gap: 4px; }
+.field input[type="number"], .field input[type="text"], .field select { width: 100%; }
+.xywh { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.xywh label { display: flex; flex-direction: column; color: var(--sub); font-size: 11px; }
+.xywh input { width: 100%; }
+.setting-reset { color: var(--sub); font-size: 11px; cursor: pointer; text-decoration: underline; margin-left: 6px; }
+.note { color: var(--sub); font-size: 12px; }

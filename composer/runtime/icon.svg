@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Composer">
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#0b1220" stroke="#647d8a" stroke-opacity=".5" stroke-width="2"/>
+  <path d="M30 28 l-6 14 M52 22 l-6 14 M78 30 l-6 14 M100 24 l-6 14" stroke="#80badb" stroke-width="4" stroke-linecap="round"/>
+  <rect x="22" y="56" width="84" height="48" rx="10" fill="#263b46" fill-opacity=".75" stroke="#e3edf5" stroke-opacity=".35" stroke-width="2"/>
+  <text x="44" y="92" fill="#f5f8fc" font-family="Segoe UI, sans-serif" font-size="30" font-weight="200">28</text>
+</svg>

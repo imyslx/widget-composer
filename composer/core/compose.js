@@ -1,0 +1,271 @@
+// Composer core: reads iCUE widgets and composes several of them into one widget, each in an
+// iframe at its own place on the slot. Used by the editor (in the browser) and by cli.mjs (Node).
+//
+// A widget here is a Map of path -> Uint8Array (its package or folder). Nothing in a widget's own
+// files is changed; they are copied into layers/<id>/. What the composed widget adds:
+//   - index.html: every layer's settings, renamed "<id>__<name>" so that layers never clash
+//     (two copies of the same widget can sit side by side), the settings groups (titled
+//     "<widget> - <group>"), and an iframe per layer,
+//   - composer/runtime.js: places the iframes and relays iCUE's data and events to the layers
+//     under their own names (see docs/phase1-probe-results.md for why the relay is needed),
+//   - manifest.json and translation.json merged from the layers.
+//
+// Layout (the project): { id, name, author, version, description, canvas: { width, height },
+//   layers: [{ id, widget, x, y, width, height, opacity, interactive, visible }] }, front last.
+
+const decoder = new TextDecoder();
+const encoder = new TextEncoder();
+
+export const SLOTS = {
+  S: { width: 840, height: 344 },
+  M: { width: 840, height: 696 },
+  L: { width: 1688, height: 696 },
+  XL: { width: 2536, height: 696 }
+};
+
+const META_RE = /<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+const GROUPS_RE = /<script[^>]*id=["']x-icue-groups["'][^>]*>([\s\S]*?)<\/script>/i;
+const LAYER_ID_RE = /^[a-z][a-z0-9]{0,23}$/;
+
+function text(bytes) {
+  return decoder.decode(bytes);
+}
+
+function attr(tag, name) {
+  const m = new RegExp(`\\s${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, "i").exec(tag);
+  return m ? (m[2] ?? m[3]) : undefined;
+}
+
+// "tr('Clock')" -> { key: "Clock", tr: true }; "'Clock'" -> { key: "Clock", tr: false }
+function parseTitle(title) {
+  const t = String(title || "").trim();
+  let m = /^tr\(\s*'([^']*)'\s*\)$/.exec(t) || /^tr\(\s*"([^"]*)"\s*\)$/.exec(t);
+  if (m) return { key: m[1], tr: true };
+  m = /^'([^']*)'$/.exec(t) || /^"([^"]*)"$/.exec(t);
+  return { key: m ? m[1] : t, tr: false };
+}
+
+// Reads what the composer needs from a widget's files. Throws if it is not a widget.
+export function readWidget(files) {
+  const html = files.get("index.html");
+  const manifestBytes = files.get("manifest.json");
+  if (!html || !manifestBytes) throw new Error("not an iCUE widget (no index.html or manifest.json at its top)");
+  const manifest = JSON.parse(text(manifestBytes));
+  const page = text(html);
+  const head = /<head\b[^>]*>([\s\S]*?)<\/head>/i.exec(page);
+  if (!head) throw new Error("the widget's index.html has no <head>");
+  const properties = [];
+  for (const tag of head[1].match(META_RE) || []) {
+    if (attr(tag, "name") !== "x-icue-property") continue;
+    const name = attr(tag, "content");
+    if (!name) continue;
+    properties.push({ name, tag, label: attr(tag, "data-label"), type: attr(tag, "data-type"), defaultValue: attr(tag, "data-default"), values: attr(tag, "data-values") });
+  }
+  const groupsMatch = GROUPS_RE.exec(head[1]);
+  const groups = groupsMatch ? JSON.parse(groupsMatch[1]) : [];
+  const translationBytes = files.get("translation.json");
+  const translation = translationBytes ? JSON.parse(text(translationBytes)) : {};
+  return { files, manifest, properties, groups, translation };
+}
+
+// A layer id from a widget's name: lowercase letters and digits, unique among `taken`.
+export function layerIdFor(name, taken) {
+  const base = (String(name || "layer").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^[0-9]+/, "") || "layer").slice(0, 20);
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = base + n;
+  return id;
+}
+
+function maxVersion(values) {
+  const cmp = (a, b) => {
+    const pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const d = (pa[i] || 0) - (pb[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  };
+  const list = values.filter(Boolean);
+  return list.length ? list.reduce((best, v) => (cmp(v, best) > 0 ? v : best)) : undefined;
+}
+
+function sameBytes(a, b) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Checks a project before composing. Returns a list of problems (empty when fine).
+export function checkProject(project, widgets) {
+  const problems = [];
+  if (!/^[a-z0-9]+(\.[a-z0-9]+){2,}$/.test(project.id || "")) problems.push("the widget id should look like io.github.yourname.widgetname (lowercase letters and digits)");
+  if (!project.name || /[^\x20-\x7e]|['"<>&]/.test(project.name)) problems.push("the widget name should be plain ASCII without quotes or < > &");
+  if (!/^\d+\.\d+\.\d+$/.test(project.version || "")) problems.push("the version should look like 0.1.0");
+  const ids = new Set();
+  const shown = project.layers.filter((l) => l.visible !== false);
+  if (!shown.length) problems.push("there is no layer to show");
+  for (const layer of project.layers) {
+    if (!LAYER_ID_RE.test(layer.id)) problems.push(`layer id '${layer.id}' should be lowercase letters and digits, starting with a letter`);
+    if (ids.has(layer.id)) problems.push(`layer id '${layer.id}' is used twice`);
+    ids.add(layer.id);
+    if (!widgets.has(layer.widget)) problems.push(`layer '${layer.id}': its widget is not loaded`);
+  }
+  return problems;
+}
+
+// Composes the project. widgets: Map of key -> widget files. runtime: Map of the runtime files
+// (runtime.js, runtime.css, icon.svg). Returns a Map of path -> Uint8Array.
+export function compose(project, widgets, runtime) {
+  const problems = checkProject(project, widgets);
+  if (problems.length) throw new Error(problems.join("\n"));
+  const layers = project.layers.filter((l) => l.visible !== false).map((l) => ({ ...l, info: readWidget(widgets.get(l.widget)) }));
+  const warnings = [];
+
+  // settings: renamed per layer
+  const metas = [];
+  const groups = [];
+  const titleKeys = []; // [composite key, layer, group key, translated?]
+  for (const layer of layers) {
+    const { info } = layer;
+    for (const p of info.properties) {
+      let tag = p.tag.replace(/(\scontent\s*=\s*)("[^"]*"|'[^']*')/i, `$1"${layer.id}__${p.name}"`);
+      if (!/\/>\s*$/.test(tag)) tag = tag.replace(/\s*>\s*$/, " />");
+      metas.push(tag.replace(/\s+/g, " "));
+    }
+    const widgetName = info.manifest.name || layer.id;
+    const ownGroups = info.groups.length ? info.groups : info.properties.length ? [{ title: `'${widgetName}'`, properties: info.properties.map((p) => p.name) }] : [];
+    for (const g of ownGroups) {
+      const title = parseTitle(g.title);
+      const composite = `${widgetName} - ${title.key}`.replace(/['"<>&]/g, "");
+      titleKeys.push([composite, layer, title.key, title.tr]);
+      const group = { ...g, title: `tr('${composite}')`, properties: (g.properties || []).map((n) => `${layer.id}__${n}`) };
+      groups.push(group);
+    }
+  }
+  const groupsJson = JSON.stringify(groups, null, 2);
+  if (/[&<>]/.test(groupsJson)) throw new Error("a settings group contains & < or >, which iCUE's settings reader rejects");
+  const head = metas.join("\n");
+  if (/[^\x00-\x7f]/.test(head + groupsJson)) throw new Error("a layer's settings are not plain ASCII, which iCUE's settings reader rejects");
+
+  // translations: merged; the group titles get their own keys
+  const languages = new Set(["en"]);
+  for (const layer of layers) for (const lang of Object.keys(layer.info.translation)) languages.add(lang);
+  const translation = {};
+  for (const lang of languages) translation[lang] = { translation: { [project.name]: project.name } };
+  for (const layer of layers) {
+    for (const [lang, entry] of Object.entries(layer.info.translation)) {
+      for (const [key, value] of Object.entries((entry && entry.translation) || {})) {
+        const current = translation[lang].translation[key];
+        if (current !== undefined && current !== value) {
+          warnings.push(`'${key}' (${lang}) differs between layers; kept "${current}"`);
+          continue;
+        }
+        translation[lang].translation[key] = value;
+      }
+    }
+  }
+  for (const [composite, layer, key, isTr] of titleKeys) {
+    const widgetName = layer.info.manifest.name || layer.id;
+    for (const lang of languages) {
+      const own = (layer.info.translation[lang] && layer.info.translation[lang].translation) || {};
+      const named = own[widgetName] || widgetName;
+      translation[lang].translation[composite] = `${named} - ${isTr && own[key] ? own[key] : key}`;
+    }
+  }
+
+  // manifest: merged
+  const permissions = [];
+  const seen = new Set();
+  for (const layer of layers) {
+    for (const p of layer.info.manifest.permissions || []) {
+      const key = JSON.stringify(p);
+      if (!seen.has(key)) { seen.add(key); permissions.push(p); }
+    }
+  }
+  const modules = [];
+  const moduleOwners = new Map();
+  for (const layer of layers) {
+    for (const m of layer.info.manifest.modules || []) {
+      const name = m.split("/").pop().replace(/\.m?js$/, "");
+      const bytes = layer.info.files.get(m);
+      const owner = moduleOwners.get(name);
+      if (owner) {
+        if (!bytes || !sameBytes(owner.bytes, bytes)) throw new Error(`the settings module '${name}' is in two layers with different code`);
+        continue; // the same module from another copy of the same widget
+      }
+      moduleOwners.set(name, { bytes: bytes || new Uint8Array() });
+      modules.push(`layers/${layer.id}/${m}`);
+    }
+  }
+  const manifest = {
+    author: project.author || "",
+    id: project.id,
+    name: project.name,
+    description: project.description || "",
+    version: project.version,
+    preview_icon: "composer/icon.svg",
+    min_app_version: maxVersion(layers.map((l) => l.info.manifest.min_app_version)),
+    min_framework_version: maxVersion(layers.map((l) => l.info.manifest.min_framework_version)) || "1.0.0",
+    os: [{ platform: "windows" }],
+    supported_devices: [{ type: "dashboard_lcd", features: ["sensor-screen"] }],
+    interactive: layers.some((l) => l.interactive),
+    permissions
+  };
+  if (!manifest.min_app_version) delete manifest.min_app_version;
+  if (modules.length) manifest.modules = modules;
+  const plugins = [...new Set(layers.flatMap((l) => l.info.manifest.required_plugins || []))];
+  if (plugins.length) warnings.push(`layers need iCUE plugins (${plugins.join(", ")}); the composer does not pass plugin events on yet`);
+
+  // the page
+  const layout = {
+    canvas: project.canvas,
+    layers: layers.map((l) => ({
+      id: l.id,
+      x: l.x, y: l.y, width: l.width, height: l.height,
+      opacity: l.opacity ?? 1,
+      interactive: !!l.interactive,
+      properties: l.info.properties.map((p) => p.name)
+    }))
+  };
+  const index = [
+    "<!DOCTYPE html>",
+    '<html lang="en">',
+    "<head>",
+    '  <meta charset="utf-8" />',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    `  <title>tr('${project.name}')</title>`,
+    '  <link rel="icon" href="composer/icon.svg" type="image/svg+xml" />',
+    '  <link rel="stylesheet" href="composer/runtime.css" />',
+    ...metas.map((m) => "  " + m),
+    '  <script id="x-icue-groups" type="application/json">',
+    groupsJson.split("\n").map((line) => "  " + line).join("\n"),
+    "  </script>",
+    "</head>",
+    "<body>",
+    ...layers.map((l) => `  <iframe id="layer-${l.id}" class="layer" src="layers/${l.id}/index.html" title="${escapeHtml(l.info.manifest.name || l.id)}"></iframe>`),
+    '  <script id="composer-layout" type="application/json">',
+    "  " + JSON.stringify(layout).replace(/</g, "\\u003c"),
+    "  </script>",
+    '  <script src="composer/runtime.js"></script>',
+    "</body>",
+    "</html>",
+    ""
+  ].join("\n");
+
+  const out = new Map();
+  out.set("index.html", encoder.encode(index));
+  out.set("manifest.json", encoder.encode(JSON.stringify(manifest, null, 2) + "\n"));
+  out.set("translation.json", encoder.encode(JSON.stringify(translation, null, 2) + "\n"));
+  for (const name of ["runtime.js", "runtime.css", "icon.svg"]) {
+    if (!runtime.get(name)) throw new Error(`the composer's runtime file '${name}' is missing`);
+    out.set(`composer/${name}`, runtime.get(name));
+  }
+  for (const layer of layers) {
+    for (const [path, bytes] of layer.info.files) out.set(`layers/${layer.id}/${path}`, bytes);
+  }
+  return { files: out, warnings };
+}

@@ -1,0 +1,12 @@
+{
+  "id": "io.github.imyslx.desk",
+  "name": "Desk",
+  "author": "imyslx",
+  "version": "0.1.0",
+  "description": "Ambient Window and the Calendar Card side by side",
+  "canvas": { "width": 1688, "height": 696 },
+  "layers": [
+    { "id": "ambient", "from": "widgets/ambient-window", "x": 0, "y": 0, "width": 840, "height": 696, "opacity": 1, "interactive": true },
+    { "id": "calendar", "from": "widgets/calendar-card", "x": 848, "y": 0, "width": 840, "height": 696, "opacity": 1, "interactive": false }
+  ]
+}

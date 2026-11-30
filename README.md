@@ -8,7 +8,7 @@ puts several widgets together into one.
 | | What it is |
 |---|---|
 | [Ambient Window](#ambient-window) | A large clock and ambient sounds you can mix (rain, fire, wind, thunder, white noise) |
-| [Calendar Card](#calendar-card) | The date and the weather forecast on a glass card |
+| [Calendar Card](#calendar-card) | The date, the weather forecast and your next event on a glass card |
 | [Widget Composer](#widget-composer) | Puts several widgets (and web pages) into one widget, placed freely on the screen |
 | [Sound Lab](#sound-lab) | A page to hear and tune Ambient Window's sounds |
 
@@ -46,9 +46,49 @@ A large clock over iCUE's own background (an image or a video), with ambient sou
 The date, the weekday, the month and year, the weather now with today's high and low, and the
 forecast (7 days on wide slots, 5 on narrow ones).
 
-- Settings in iCUE: the location (search by city), °C or °F, and the background style (Opaque,
-  Balanced, Rich or Light glass).
+- **Next event**: the next event in your calendars, just above the forecast ("NEXT 14:00 Weekly
+  sync in 25 min"), or tomorrow's first event when none is left today. All-day events are left
+  out. It needs the [calendar companion](#calendar-companion) running on the same PC; when it is
+  not running, the line says so.
+- Settings in iCUE: the location (search by city), °C or °F, the background style (Opaque,
+  Balanced, Rich or Light glass), Show Next Event, and Calendar Links (iCal).
 - Weather data by [Open-Meteo.com](https://open-meteo.com/) (no API key needed).
+
+### Calendar companion
+
+iCUE's widgets cannot read a calendar's iCal link themselves (calendar services do not let other
+pages read them), so a small Node.js program on the same PC reads the links for the card:
+[companions/calendar](companions/calendar).
+
+1. Install [Node.js](https://nodejs.org/) 18 or later, then:
+
+   ```sh
+   cd companions/calendar
+   npm install
+   npm run autostart
+   ```
+
+   `npm run autostart` puts a shortcut in Windows' Startup folder, so the companion starts, with
+   no window, each time you sign in, and it starts the companion now. `npm run status` shows
+   whether it is running, and `npm run autostart:off` takes the shortcut away and stops it. To run
+   it in a terminal instead: `npm start`. After updating the files, run `npm run autostart:off`
+   and `npm run autostart` again.
+2. Copy your calendar's iCal link. In Google Calendar: Settings, your calendar under "Settings for
+   my calendars", then "Secret address in iCal format" under "Integrate calendar".
+3. Paste it into the card's **Calendar Links (iCal)** setting. For more than one calendar, separate
+   the links with spaces.
+
+The secret link lets anyone who has it read your calendar, so keep it out of screenshots and
+shared files. The companion:
+
+- listens on this PC only (127.0.0.1, port 47615),
+- answers only iCUE's widgets and pages on this PC,
+- reads only http(s) links to hosts on the internet (not this PC or your local network),
+- reads each calendar at most every 5 minutes, and never writes the links to its log
+  (`%USERPROFILE%\.widget-composer-calendar\server.log`).
+
+Repeating events, their exceptions and time zones are read with
+[ical.js](https://github.com/kewisch/ical.js) (MPL-2.0), which `npm install` downloads.
 
 ## Widget Composer
 

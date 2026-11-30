@@ -8,7 +8,7 @@ CORSAIR XENEON EDGE（2560 x 720 のタッチスクリーン）向けの、iCUE 
 | | 中身 |
 |---|---|
 | [Ambient Window](#ambient-window) | 大きな時計と、ミックスできる環境音（雨・焚き火・風・雷・ホワイトノイズ） |
-| [Calendar Card](#calendar-card) | 日付と天気予報を、ガラスのカードで表示 |
+| [Calendar Card](#calendar-card) | 日付と天気予報、次の予定を、ガラスのカードで表示 |
 | [Widget Composer](#widget-composer) | 複数のウィジェット（と Web ページ）を1つのウィジェットにまとめ、画面の好きな位置に置く |
 | [Sound Lab](#sound-lab) | Ambient Window の音を聴いて調整するためのページ |
 
@@ -46,8 +46,50 @@ iCUE の背景（画像や動画）の上に、大きな時計と環境音を重
 日付・曜日・年月と、今の天気・今日の最高と最低気温、天気予報（横に広い枠では7日、狭い枠では
 5日）を出すカードです。
 
-- iCUE の設定：場所（都市名で検索）、°C・°F、背景のスタイル（不透明・バランス・リッチ・ライト）。
+- **次の予定**：カレンダーの次の予定を、天気予報のすぐ上に出します（「NEXT 14:00 週次の定例
+  in 25 min」）。今日の予定が残っていなければ、明日の最初の予定を出します。終日の予定は出しません。
+  同じ PC で [カレンダーの companion](#カレンダーの-companion) を動かしておく必要があります。
+  companion が動いていないときは、その旨を出します。
+- iCUE の設定：場所（都市名で検索）、°C・°F、背景のスタイル（不透明・バランス・リッチ・ライト）、
+  次の予定を表示、カレンダーのリンク（iCal）。
 - 天気のデータは [Open-Meteo.com](https://open-meteo.com/) を使っています（API キーは要りません）。
+
+### カレンダーの companion
+
+iCUE のウィジェットは、カレンダーの iCal のリンクを自分では読めません（カレンダーのサービスが、
+ほかのページからの読み込みを許していないため）。そこで、同じ PC で動く小さな Node.js のプログラムが、
+カードの代わりにリンクを読みます：[companions/calendar](companions/calendar)。
+
+1. [Node.js](https://nodejs.org/) 18 以降を入れてから、次を実行します。
+
+   ```sh
+   cd companions/calendar
+   npm install
+   npm run autostart
+   ```
+
+   `npm run autostart` は、Windows のスタートアップのフォルダにショートカットを置きます。以後は
+   サインインのたびに、companion が画面を出さずに起動します。その場でも起動します。
+   `npm run status` で動いているかを確かめられます。`npm run autostart:off` でショートカットを
+   消し、companion を止めます。ターミナルで動かすときは `npm start` です。ファイルを更新したら、
+   `npm run autostart:off` と `npm run autostart` をもう一度実行します。
+2. カレンダーの iCal のリンクをコピーします。Google カレンダーなら、設定の「マイカレンダーの設定」で
+   カレンダーを選び、「カレンダーの統合」にある「iCal 形式の非公開 URL」です。
+3. カードの設定の **カレンダーのリンク（iCal）** に貼ります。カレンダーが複数あるときは、リンクを
+   空白で区切ります。
+
+非公開 URL を知っている人は、誰でもそのカレンダーを読めます。スクリーンショットや共有するファイルに
+入れないでください。companion は：
+
+- この PC の中だけで待ち受けます（127.0.0.1、ポート 47615）。
+- iCUE のウィジェットと、この PC で開いたページにだけ答えます。
+- インターネット上のホストへの http(s) のリンクだけを読みます（この PC やローカルのネットワークは
+  読みません）。
+- 1つのカレンダーを読みに行くのは5分に1回までです。リンクはログ
+  （`%USERPROFILE%\.widget-composer-calendar\server.log`）に書きません。
+
+繰り返しの予定、その例外、タイムゾーンは [ical.js](https://github.com/kewisch/ical.js)（MPL-2.0）で
+読んでいます。`npm install` でダウンロードされます。
 
 ## Widget Composer
 

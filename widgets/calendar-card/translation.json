@@ -5,12 +5,14 @@
       "Location": "Location",
       "Search city": "Search city",
       "Temperature Units": "Temperature Units",
-      "Weather data by Open-Meteo.com": "Weather data by Open-Meteo.com",
       "Background Style": "Background Style",
       "Opaque": "Opaque",
       "Balanced": "Balanced",
       "Rich": "Rich",
-      "Light": "Light"
+      "Light": "Light",
+      "Show Next Event": "Show Next Event",
+      "Calendar Links (iCal)": "Calendar Links (iCal)",
+      "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.": "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC."
     }
   },
   "ja": {
@@ -19,12 +21,14 @@
       "Location": "場所",
       "Search city": "都市を検索",
       "Temperature Units": "温度の単位",
-      "Weather data by Open-Meteo.com": "天気データ：Open-Meteo.com",
       "Background Style": "背景のスタイル",
       "Opaque": "不透明",
       "Balanced": "バランス",
       "Rich": "リッチ",
-      "Light": "ライト"
+      "Light": "ライト",
+      "Show Next Event": "次の予定を表示",
+      "Calendar Links (iCal)": "カレンダーのリンク（iCal）",
+      "Weather data by Open-Meteo.com. The next event needs the calendar companion running on this PC.": "天気データ：Open-Meteo.com。次の予定の表示には、この PC でカレンダーの companion を動かす必要があります。"
     }
   }
 }

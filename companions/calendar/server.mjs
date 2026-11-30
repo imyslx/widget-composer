@@ -12,7 +12,8 @@
 // and pages served on this computer (such as the Composer's editor), and reads only http(s)
 // links to hosts outside this computer and its network. The links are not logged.
 //
-// Usage: node server.mjs   (the port is 47615, or CALENDAR_COMPANION_PORT)
+// Usage: node server.mjs   (the port is 47615, or CALENDAR_COMPANION_PORT; to try it with a
+// calendar file served on this computer, set CALENDAR_COMPANION_ALLOW_LOCAL=1)
 
 import http from "node:http";
 import { eventsBetween } from "./events.mjs";
@@ -50,6 +51,8 @@ function linkAllowed(link) {
   }
   if (u.protocol !== "https:" && u.protocol !== "http:") return false;
   const h = u.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  // for trying things out: CALENDAR_COMPANION_ALLOW_LOCAL=1 also reads links on this computer
+  if (process.env.CALENDAR_COMPANION_ALLOW_LOCAL === "1" && (h === "127.0.0.1" || h === "localhost")) return true;
   if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h === "::1" || h.startsWith("fe80:") || h.startsWith("fc") || h.startsWith("fd")) return false;
   const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
   if (m) {

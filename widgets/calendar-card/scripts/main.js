@@ -26,6 +26,7 @@ const NOW_ICON_STROKE = 1.15; // drawn 1.75x larger, so the line is 2 px like th
 //   ?unit=fahrenheit        use this unit instead of the Temperature Units setting
 //   ?bg=balanced            use this background style instead of the Background Style setting
 //   ?backdrop=1             draw a sample backdrop behind the card to check the glass styles
+//   ?cal=<iCal link>        read this calendar for the next event (can be given more than once)
 const query = new URLSearchParams(window.location.search);
 
 const BACKGROUND_STYLES = ["opaque", "balanced", "rich", "light"];
@@ -36,6 +37,17 @@ let place = null;    // { latitude, longitude }
 let weather = null;  // { now: { temp, code }, days: Map<dateKey, { code, max, min }> }
 let refreshTimer = null;
 let requestSeq = 0;
+
+// The next event comes from the calendar companion (companions/calendar in the repository), a
+// small program on this PC: iCUE's widgets cannot read iCal links themselves (no CORS).
+const COMPANION_URL = "http://127.0.0.1:47615/events";
+const NEXT_REFRESH_MS = 5 * 60 * 1000;
+const NEXT_RETRY_MS = 60 * 1000;
+let nextSettings = { show: false, links: [] };
+let nextData = null;          // { events, errors } from the companion
+let nextProblem = "";         // a note to show instead of an event
+let nextTimer = null;
+let nextSeq = 0;
 
 // ---- Dates ----
 
@@ -182,6 +194,116 @@ function applySettings() {
   refreshWeather();
 }
 
+// ---- The next event ----
+
+function readNextSettings() {
+  const fromQuery = query.getAll("cal");
+  const text = fromQuery.length ? fromQuery.join(" ") : typeof calendarLinks !== "undefined" && calendarLinks !== null ? String(calendarLinks) : "";
+  const links = text.split(/[\s,]+/).filter(function (s) { return /^https?:\/\//i.test(s); });
+  const show = typeof showNext === "undefined" ? true : showNext === true || showNext === "true";
+  return { show: show && links.length > 0, links: links };
+}
+
+function scheduleNext(delayMs) {
+  clearTimeout(nextTimer);
+  nextTimer = setTimeout(refreshNext, delayMs);
+}
+
+function refreshNext() {
+  if (!nextSettings.show) {
+    clearTimeout(nextTimer);
+    return;
+  }
+  const seq = ++nextSeq;
+  const url = COMPANION_URL + "?hours=48&" + nextSettings.links.map(function (l) { return "cal=" + encodeURIComponent(l); }).join("&");
+  fetchJson(url)
+    .then(function (data) {
+      if (seq !== nextSeq) return;
+      nextData = data;
+      nextProblem = data.errors && data.errors.length === nextSettings.links.length && !data.events.length
+        ? "Could not read the calendar: " + data.errors[0].error
+        : "";
+      renderNext();
+      scheduleNext(NEXT_REFRESH_MS);
+    })
+    .catch(function () {
+      if (seq !== nextSeq) return;
+      nextData = null;
+      nextProblem = "Calendar companion is not running";
+      renderNext();
+      scheduleNext(NEXT_RETRY_MS);
+    });
+}
+
+function applyNextSettings() {
+  const next = readNextSettings();
+  if (next.show === nextSettings.show && next.links.join(" ") === nextSettings.links.join(" ")) return;
+  nextSettings = next;
+  nextData = null;
+  nextProblem = "";
+  renderNext();
+  refreshNext();
+}
+
+function timeText(date) {
+  return pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+}
+
+function untilText(ms) {
+  const minutes = Math.max(0, Math.round(ms / 60000));
+  if (minutes < 1) return "now";
+  if (minutes < 60) return "in " + minutes + " min";
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  return "in " + h + " h" + (m ? " " + m + " min" : "");
+}
+
+// The first timed event that has not started yet, today or (if none is left today) tomorrow.
+function pickNext(events, now) {
+  const today = dateKey(now);
+  const tomorrow = dateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12));
+  const upcoming = events
+    .filter(function (e) { return !e.allDay; })
+    .map(function (e) { return Object.assign({}, e, { startDate: new Date(e.start) }); })
+    .filter(function (e) { return e.startDate > now; })
+    .sort(function (a, b) { return a.startDate - b.startDate; });
+  const first = upcoming[0];
+  if (!first) return null;
+  const day = dateKey(first.startDate);
+  if (day === today) return { event: first, tomorrow: false };
+  if (day === tomorrow) return { event: first, tomorrow: true };
+  return null;
+}
+
+function renderNext() {
+  const row = document.getElementById("next");
+  const set = function (id, text) { document.getElementById(id).textContent = text; };
+  if (!nextSettings.show) {
+    row.hidden = true;
+    return;
+  }
+  if (nextProblem) {
+    row.hidden = false;
+    row.classList.add("is-note");
+    set("nextLabel", "NEXT");
+    set("nextTime", "");
+    set("nextTitle", nextProblem);
+    set("nextRel", "");
+    return;
+  }
+  const now = new Date();
+  const picked = nextData ? pickNext(nextData.events || [], now) : null;
+  if (!picked) {
+    row.hidden = true;
+    return;
+  }
+  row.hidden = false;
+  row.classList.remove("is-note");
+  set("nextLabel", picked.tomorrow ? "TOMORROW" : "NEXT");
+  set("nextTime", timeText(picked.event.startDate));
+  set("nextTitle", picked.event.title || "(no title)");
+  set("nextRel", picked.tomorrow ? "" : untilText(picked.event.startDate - now));
+}
+
 // ---- Rendering ----
 
 function formatTemp(value) {
@@ -274,12 +396,14 @@ function renderIfDateChanged() {
 function onIcueDataUpdated() {
   applyBackgroundStyle();
   applySettings();
+  applyNextSettings();
 }
 
 function onIcueInitialized() {
   applyBackgroundStyle();
   render();
   applySettings();
+  applyNextSettings();
 }
 
 // iCUE provides an `icueEvents` binding that is not a window property, so assign to the
@@ -297,5 +421,7 @@ try {
 applyBackgroundStyle();
 render();
 applySettings();
+applyNextSettings();
 setInterval(renderIfDateChanged, 60 * 1000);
+setInterval(renderNext, 30 * 1000); // "in 25 min" moves on, and a started event gives way
 narrowSlot.addEventListener("change", render);

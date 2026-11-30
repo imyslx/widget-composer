@@ -3,18 +3,35 @@
   "id": "io.github.imyslx.calendarcard",
   "name": "Calendar Card",
   "description": "Date and weather forecast card for XENEON EDGE",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "preview_icon": "resources/icon.svg",
   "min_app_version": "5.45",
   "min_framework_version": "1.4.0",
   "os": [
-    { "platform": "windows" }
+    {
+      "platform": "windows"
+    }
   ],
   "supported_devices": [
-    { "type": "dashboard_lcd", "features": ["sensor-screen"] }
+    {
+      "type": "dashboard_lcd",
+      "features": [
+        "sensor-screen"
+      ]
+    }
   ],
-  "modules": ["modules/LocationSearch.mjs"],
+  "modules": [
+    "modules/LocationSearch.mjs"
+  ],
   "permissions": [
-    { "type": "url", "domain": "open-meteo.com" }
+    {
+      "type": "url",
+      "domain": "open-meteo.com"
+    },
+    {
+      "type": "url",
+      "domain": "127.0.0.1",
+      "port": 47615
+    }
   ]
 }

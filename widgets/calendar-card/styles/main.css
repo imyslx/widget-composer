@@ -218,7 +218,63 @@ body {
 /* ---- Bottom: next 7 days ---- */
 
 .bottom {
+  position: relative;
   margin-top: auto;
+}
+
+/* ---- The next event, just above the divider ----
+   Sized like the top row (scaled down on narrow slots in the same way). */
+.next {
+  --u: min(calc(1vmin / 3), calc((100vw - 16vmin - 2px) / 360));
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: calc(var(--u) * 12);
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 10);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.next[hidden] {
+  display: none;
+}
+
+.next-label {
+  flex: none;
+  font-size: calc(var(--u) * 10);
+  letter-spacing: 0.3em;
+  color: var(--text-label);
+}
+
+.next-time {
+  flex: none;
+  font-size: calc(var(--u) * 15);
+  font-variant-numeric: tabular-nums;
+  color: var(--today);
+}
+
+.next-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: calc(var(--u) * 15);
+  color: var(--text-main);
+}
+
+.next-rel {
+  flex: none;
+  font-size: calc(var(--u) * 12);
+  color: var(--text-sub);
+}
+
+/* A note instead of an event (the companion is not running, and the like). */
+.next.is-note .next-title {
+  font-size: calc(var(--u) * 12);
+  color: var(--text-sub);
 }
 
 .divider {

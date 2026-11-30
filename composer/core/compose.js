@@ -107,6 +107,9 @@ export function checkProject(project, widgets) {
   if (!/^[a-z0-9]+(\.[a-z0-9]+){2,}$/.test(project.id || "")) problems.push("the widget id should look like io.github.yourname.widgetname (lowercase letters and digits)");
   if (!project.name || /[^\x20-\x7e]|['"<>&]/.test(project.name)) problems.push("the widget name should be plain ASCII without quotes or < > &");
   if (!/^\d+\.\d+\.\d+$/.test(project.version || "")) problems.push("the version should look like 0.1.0");
+  // iCUE refuses a package whose manifest has these empty ("a required field is empty")
+  if (!String(project.author || "").trim()) problems.push("the author is empty (iCUE needs it)");
+  if (!String(project.description || "").trim()) problems.push("the description is empty (iCUE needs it)");
   const ids = new Set();
   const shown = project.layers.filter((l) => l.visible !== false);
   if (!shown.length) problems.push("there is no layer to show");

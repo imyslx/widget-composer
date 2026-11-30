@@ -226,3 +226,5 @@ input[type="range"] { accent-color: var(--accent); }
 .xywh input { width: 100%; }
 .setting-reset { color: var(--sub); font-size: 11px; cursor: pointer; text-decoration: underline; margin-left: 6px; }
 .note { color: var(--sub); font-size: 12px; }
+
+.bar input:invalid { border-color: var(--bad); }
